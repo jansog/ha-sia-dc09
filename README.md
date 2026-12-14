@@ -26,6 +26,22 @@ Merk: Home Assistants innebygde **SIA**-integrasjon er en *mottaker*. Den lar al
 - Tjenester: `sia_dc09.send_event` og `sia_dc09.send_test`
 - Varsel i Home Assistant når forbindelsen brytes eller en hendelse blir avvist
 
+
+## Dokumentasjon
+
+Fullstendig dokumentasjon ligger i mappen [`docs`](docs/01-oversikt.md):
+
+| Del | Innhold |
+| --- | --- |
+| [Oversikt](docs/01-oversikt.md) | Hva integrasjonen gjør, krav, begrensninger og ordliste |
+| [Installasjon](docs/02-installasjon.md) | HACS, manuell installasjon, oppdatering og avinstallering |
+| [Konfigurasjon](docs/03-konfigurasjon.md) | Alle innstillinger, sonetyper og et komplett eksempel |
+| [Bruk](docs/04-bruk.md) | Hva som sendes, status, varsler, tjenester og automasjoner |
+| [Teknisk referanse](docs/05-teknisk-referanse.md) | Moduler, protokoll, kryptering, kø og hendelseslogikk |
+| [Sikkerhet og drift](docs/06-sikkerhet-og-drift.md) | Trusler, anbefalinger, drift, godkjenning og testplan |
+| [Feilsøking](docs/07-feilsoking.md) | Vanlige feil og hvordan de løses |
+| [Endringslogg](docs/08-endringslogg.md) | Hva som er endret i hver versjon |
+
 ## Installasjon
 
 Integrasjonen krever Home Assistant 2024.12 eller nyere.
