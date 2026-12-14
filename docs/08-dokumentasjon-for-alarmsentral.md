@@ -2,13 +2,64 @@
 
 En alarmsentral vil vite hvordan anlegget er bygget, hvordan meldingene kommer fram, og hvem de skal varsle. Anlegget er ikke FG-godkjent, så send også med en ærlig egenvurdering mot standardene. Fanen er en dokumentpakke: noen deler er ferdig utfylt, resten er maler du fyller ut før du sender.
 
-Hver sentral har egne skjemaer. Spør etter dem først, og bruk denne pakken som vedlegg eller grunnlag.
+Pakken er tilpasset Sikkerhetsgruppen AS, som overvåker anlegget i dag. Anlegget var tidligere en Satel INTEGRA 32 og er byttet ut med Konnected Alarm Panel Pro og Home Assistant. Be Sikkerhetsgruppen om deres egne skjemaer, og bruk pakken som vedlegg.
+
+## Før du sender: overgang fra Satel INTEGRA 32
+
+Sentralen har fortsatt objektet registrert som et INTEGRA-anlegg. De får trolig meldinger om linjebrudd og manglende testrapporter, og boligen er sannsynligvis ikke overvåket nå.
+
+- [ ] Ring Sikkerhetsgruppen og fortell at INTEGRA 32 er tatt ut. Avtal hva de skal gjøre med alarmer fra objektet til det nye anlegget er testet.
+- [ ] Sjekk om INTEGRA-anlegget eller senderen var leid, og om avtalen må endres.
+- [ ] Si fra til forsikringsselskapet, og spør om vilkår og rabatter er knyttet til det gamle anlegget.
+- [ ] Hent de gamle innstillingene fra INTEGRA (tabellen under), eller be Sikkerhetsgruppen om dem.
+- [ ] Fyll ut tabellen som kobler gamle soner til nye.
+
+**To måter å gå videre på**
+
+|  | A: Konnected og gatewayen | B: INTEGRA tilbake, koblet til Home Assistant |
+| --- | --- | --- |
+| Alarmpanel | Alarmo i Home Assistant | INTEGRA 32 |
+| Sender til sentralen | `sia_dc09` (SIA DC-09) | INTEGRA via ETHM-1 Plus eller GPRS, som før |
+| Home Assistant | Styrer alt | Får soner, tilkobling og automasjoner via den innebygde integrasjonen Satel Integra |
+| Krav | Sentralen må godta DC-09 fra utstyr som ikke er godkjent | ETHM-1 Plus med fastvare 2.00 eller nyere |
+| FG-godkjenning | Nei | Som før, hvis anlegget var FG-godkjent |
+| Konnected | Sonekort for alle sensorer | Kan brukes til ekstra sensorer som ikke trenger å sendes til sentralen |
+
+Alternativ B er den enkleste måten å beholde en eventuell godkjenning på. Spør Sikkerhetsgruppen og forsikringsselskapet hva hvert alternativ betyr for deg.
+
+**Innstillinger fra INTEGRA 32**
+
+Les dem av i DLOADX under **Overvåking**, eller be Sikkerhetsgruppen om dem. De viser hva sentralen tok imot før.
+
+| Innstilling i INTEGRA | Verdi | Brukes til |
+| --- | --- | --- |
+| Rapporteringsformat (Contact ID, SIA osv.) |  | Meldingsformat i gatewayen |
+| IP-format (SATEL eller SIA-IP) |  | Viser om mottakeren tar imot DC-09 fra før |
+| Protokoll (TCP eller UDP) |  | Transport |
+| Serveradresse og port, stasjon 1 og 2 |  | Primær- og reservemottaker |
+| Identifikator og SIA-prefiks |  | Objektnummer |
+| SIA-IP-konto |  | Objektnummer ved SIA-IP |
+| Mottakernummer (R) og kontoprefiks (L) |  | Mottakernummer og linjeprefiks |
+| SIA-IP-nøkkel og om den er hex |  | AES-nøkkel og nøkkelformat |
+| Send tidsstempel og krypter data |  | Kontroll av at kryptering står likt |
+| Overvåkingsintervall (ping) og testsending |  | Heartbeat og testrapport |
+
+**Kobling fra gamle til nye soner**
+
+Bruk de samme sonenumrene og brukernumrene som i INTEGRA der det går. Da stemmer sonelisten og tiltaksinstruksen hos sentralen fortsatt.
+
+| Sone i INTEGRA | Navn i INTEGRA | Type i INTEGRA | Ny sone | Sensor i Home Assistant | Sonetype i gatewayen |
+| --- | --- | --- | --- | --- | --- |
+| 1 |  |  | 1 |  |  |
+| 2 |  |  | 2 |  |  |
+| 3 |  |  | 3 |  |  |
+| 4 |  |  | 4 |  |  |
 
 ## Dokumentpakken
 
 | Nr. | Dokument | Innhold | Status |
 | --- | --- | --- | --- |
-| 1 | Følgebrev | Forespørsel om tilknytning og oversikt over vedleggene | Mal, fyll ut |
+| 1 | Følgebrev | Melding om endret anlegg, spørsmål og oversikt over vedleggene | Mal, fyll ut |
 | 2 | Systembeskrivelse | Hvordan anlegget og overføringen fungerer | Ferdig |
 | 3 | Overføringsskjema | Objektnummer, format, adresser, kryptering og intervaller | Fyll ut sammen med sentralen |
 | 4 | Hendelsesliste | Alle koder som kan sendes | Ferdig, se [Bruk](04-bruk.md) og [Konfigurasjon](03-konfigurasjon.md) |
@@ -22,21 +73,25 @@ Hver sentral har egne skjemaer. Spør etter dem først, og bruk denne pakken som
 
 ## 1. Følgebrev (mal)
 
-Til: \[alarmsentralens navn\]
+Til: Sikkerhetsgruppen AS, alarmsentralen
 
-Emne: Forespørsel om tilknytning av alarmanlegg via SIA DC-09
+Emne: Endring av alarmanlegg for objekt \[objektnummer\], \[adresse\]
 
-Vi ønsker å knytte alarmanlegget på \[adresse\] til alarmmottaket deres. Anlegget består av Konnected Alarm Panel Pro, Home Assistant med Alarmo og integrasjonen `sia_dc09`. Meldinger sendes med ANSI/SIA DC-09 over IP, med \[SIA-DCS / ADM-CID\] og AES-kryptering.
+Jeg er kunde hos dere med objektnummer \[objektnummer\]. Satel INTEGRA 32-anlegget er tatt ut og erstattet med Konnected Alarm Panel Pro og Home Assistant med Alarmo. Anlegget kan sende til dere med ANSI/SIA DC-09 over IP, med SIA-DCS eller Contact ID og AES-kryptering, gjennom integrasjonen `sia_dc09`.
 
-Anlegget er ikke FG-godkjent. Vedlagt følger systembeskrivelse, egenvurdering mot EN 50131, EN 50136 og FG-reglene, soneliste, brukerliste, kontaktpersoner og utstyrsliste.
+Det nye anlegget er ikke FG-godkjent. Vedlagt er systembeskrivelse, egenvurdering mot EN 50131, EN 50136 og FG-reglene, soneliste med kobling til de gamle INTEGRA-sonene, brukerliste, kontaktpersoner og utstyrsliste.
 
-Vi ber om:
+Jeg ber om svar på dette:
 
-- bekreftelse på om dere tar imot meldinger fra anlegget, og på hvilke vilkår
-- objektnummer, mottakeradresse, port, format og AES-nøkkel
-- krav til heartbeat-intervall og testrapport
-- deres egne skjemaer for kundeopplysninger og tiltaksinstruks
-- tidspunkt for en felles test
+- Tar dere imot SIA DC-09 fra et anlegg som ikke er FG-godkjent, og på hvilke vilkår?
+- Hvilket format og hvilken mottaker brukte INTEGRA-anlegget mitt, og kan jeg bruke det samme objektnummeret?
+- Hvilken adresse, port, transport (TCP eller UDP), hvilket meldingsformat og hvilken AES-nøkkel skal jeg bruke?
+- Hvilket heartbeat-intervall krever dere, og hvor lenge venter dere før dere melder linjebrudd?
+- Endres prisen for overvåking og utrykning, og hva koster utrykning ved falske alarmer?
+- Anbefaler dere heller at INTEGRA settes tilbake og kobles til Home Assistant?
+- Når kan vi gjøre en felles test?
+
+Til det nye anlegget er testet, ber jeg dere om å \[ringe meg ved linjebrudd / ikke rykke ut ved linjebrudd\].
 
 Med vennlig hilsen
 
@@ -66,7 +121,9 @@ Fyll ut sammen med sentralen. Verdiene legges inn under **Konfigurer → Tilkobl
 
 | Parameter | Verdi |
 | --- | --- |
-| Objektnummer (kontonummer) |  |
+| Alarmsentral | Sikkerhetsgruppen AS |
+| Objektnummer (kontonummer) | Samme som for INTEGRA: ja / nei, nytt: |
+| Format INTEGRA brukte | SATEL / SIA-IP, Contact ID / SIA |
 | Mottakernummer (R) |  |
 | Linjeprefiks (L) |  |
 | Meldingsformat | SIA-DCS / ADM-CID |
@@ -114,6 +171,8 @@ Sonenumrene må være de samme som i oppsettet under **Konfigurer**. Oppgi også
 | 2 |  |  |  | Ja / nei |  |
 | 3 |  |  |  | Ja / nei |  |
 
+Sikkerhetsgruppen har egne vektere som rykker ut. Avtal derfor også adkomst og nøkler. Ta utgangspunkt i tiltaksinstruksen dere hadde for INTEGRA-anlegget.
+
 | Hendelse | Tiltak fra sentralen |
 | --- | --- |
 | Innbrudd |  |
@@ -124,6 +183,14 @@ Sonenumrene må være de samme som i oppsettet under **Konfigurer**. Oppgi også
 | Strømbrudd eller lavt batteri |  |
 | Linjebrudd (heartbeat mangler) |  |
 | Testrapport uteblir |  |
+
+| Utrykning og adkomst | Avtale |
+| --- | --- |
+| Nøkkel til vekter | Deponert hos Sikkerhetsgruppen / nøkkelboks / ingen |
+| Adkomst og alarmkode for vekter |  |
+| Hvem som ringes før utrykning |  |
+| Pris for utrykning og ved falsk alarm |  |
+| Brannvesen ved brannalarm | Rekvireres direkte / etter verifisering |
 
 Kodeordet bør ikke skrives i dokumenter som sendes på e-post. Avtal det direkte med sentralen.
 
@@ -209,3 +276,6 @@ Sentralen får navn og telefonnummer til kontaktpersonene, adressen, brukernavn 
 - [FG-201:1 Sertifisering og FG-godkjenning av foretak](https://www.fgsikring.no/siteassets/regler/innbrudd/innbruddsalarmserien/gamle-regler/fg-201_1-fg-regler-for-sertifisering-av-ias-foretak.pdf)
 - [EN 50136-1 Alarm transmission systems, tabeller for ATS-kategorier (utdrag)](https://dnaop.com/html/62154_2.html)
 - [EN 50136-1, krav til tilgjengelighet og sikkerhet (utdrag)](https://dnaop.com/html/62154_3.html)
+- [Sikkerhetsgruppen AS: egen FG-godkjent, døgnbemannet alarmsentral med utrykning](https://sikkerhetsgruppen.no/sikkerhet-naeringsbygg-ostlandet)
+- [Satel INTEGRA programmeringsmanual (innstillinger for SIA-IP)](https://www.riel.hu/media/integra128plusprogramozasiramozasieng-60cb7dd0ea7c1.pdf)
+- [Home Assistant: integrasjonen Satel Integra](https://www.home-assistant.io/integrations/satel_integra/)
