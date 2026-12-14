@@ -38,8 +38,9 @@ Vi ber om:
 - deres egne skjemaer for kundeopplysninger og tiltaksinstruks
 - tidspunkt for en felles test
 
-Med vennlig hilsen\
-&#91;navn, telefon, e-post\]
+Med vennlig hilsen
+
+\[navn, telefon, e-post\]
 
 ## 2. Systembeskrivelse
 
