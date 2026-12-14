@@ -1,0 +1,240 @@
+{
+  "title": "SIA DC-09 alarm receiving centre",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to alarm receiving centre",
+        "description": "Enter the details provided by your alarm receiving centre (ARC).\n\n{error}",
+        "data": {
+          "host": "Receiver server (IP address or hostname)",
+          "port": "Port",
+          "backup_host": "Backup receiver (optional)",
+          "backup_port": "Backup receiver port",
+          "transport": "Transport",
+          "protocol": "Message format",
+          "account": "Account number",
+          "receiver": "Receiver number (optional)",
+          "line_prefix": "Line prefix",
+          "encryption_key": "AES key (optional)",
+          "key_format": "Key format",
+          "test_connection": "Test the connection before saving"
+        },
+        "data_description": {
+          "account": "3–16 hex characters (0–9, A–F), provided by the ARC.",
+          "receiver": "DC-09 R field. Leave empty if not used.",
+          "line_prefix": "DC-09 L field, usually 0.",
+          "encryption_key": "16, 24 or 32 characters (AES-128/192/256). Empty = unencrypted.",
+          "key_format": "'ascii' for a text key, 'hex' for a hexadecimal key (32/48/64 chars).",
+          "test_connection": "Sends a heartbeat (NULL) to each receiver and requires an ACK."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No acknowledgement from the ARC: {error}",
+      "invalid_account": "Account must be 3–16 hex characters (0–9, A–F).",
+      "invalid_hex": "Must be 1–6 hex characters (0–9, A–F).",
+      "invalid_key": "The AES key must be 16, 24 or 32 bytes in the selected format.",
+      "backup_host_missing": "Enter the backup receiver address.",
+      "invalid_users": "Enter one user per line as name=number (0–999).",
+      "invalid_sia_code": "The SIA code must be two letters.",
+      "custom_needs_codes": "Type 'Custom' needs SIA alarm and restore codes and a Contact ID code.",
+      "duplicate_entity": "This sensor is already a zone.",
+      "duplicate_zone": "This zone number is already used."
+    },
+    "abort": {
+      "already_configured": "This receiver and account are already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SIA DC-09 settings",
+        "description": "Account **{account}** → **{host}**\n\nZones:\n{zones}\n\nChanges are applied when you choose \"Save and close\".",
+        "menu_options": {
+          "connection": "Connection (server, account, AES key)",
+          "timing": "Heartbeat and timing",
+          "panel": "Alarm panel and users",
+          "zone_add": "Add zone",
+          "zone_select": "Edit or delete zone",
+          "save": "Save and close"
+        }
+      },
+      "connection": {
+        "title": "Connection",
+        "description": "{error}",
+        "data": {
+          "host": "Receiver server (IP address or hostname)",
+          "port": "Port",
+          "backup_host": "Backup receiver (optional)",
+          "backup_port": "Backup receiver port",
+          "transport": "Transport",
+          "protocol": "Message format",
+          "account": "Account number",
+          "receiver": "Receiver number (optional)",
+          "line_prefix": "Line prefix",
+          "encryption_key": "AES key (optional)",
+          "key_format": "Key format",
+          "test_connection": "Test the connection before saving"
+        },
+        "data_description": {
+          "account": "3–16 hex characters (0–9, A–F), provided by the ARC.",
+          "receiver": "DC-09 R field. Leave empty if not used.",
+          "line_prefix": "DC-09 L field, usually 0.",
+          "encryption_key": "16, 24 or 32 characters (AES-128/192/256). Empty = unencrypted.",
+          "key_format": "'ascii' for a text key, 'hex' for a hexadecimal key (32/48/64 chars).",
+          "test_connection": "Sends a heartbeat (NULL) to each receiver and requires an ACK."
+        }
+      },
+      "timing": {
+        "title": "Heartbeat and timing",
+        "data": {
+          "supervision_interval": "Heartbeat interval (NULL)",
+          "test_report_interval": "Test report interval",
+          "ack_timeout": "ACK timeout",
+          "retries": "Attempts per receiver"
+        },
+        "data_description": {
+          "supervision_interval": "Seconds between link tests. Agree on this with the ARC. 0 = off.",
+          "test_report_interval": "Seconds between test reports (RP / CID 602). 86400 = daily. 0 = off.",
+          "retries": "Attempts before failing over to the backup receiver."
+        }
+      },
+      "panel": {
+        "title": "Alarm panel and users",
+        "data": {
+          "alarm_panel": "Alarm panel (e.g. Alarmo)",
+          "partition": "Area (partition)",
+          "users": "Users",
+          "report_startup": "Report Home Assistant start-up (RR / CID 305)",
+          "report_unavailable": "Report zone trouble when a sensor becomes unavailable"
+        },
+        "data_description": {
+          "users": "One user per line: name=number, e.g. 'Ola=1'. The name must match the Alarmo user name.",
+          "alarm_panel": "Arming, disarming and burglary are reported from this panel."
+        }
+      },
+      "zone_add": {
+        "title": "Add zone",
+        "data": {
+          "entity_id": "Sensor",
+          "zone": "Zone number",
+          "type": "Zone type",
+          "invert": "Invert (off = alarm)",
+          "sia_alarm": "Custom SIA alarm code",
+          "sia_restore": "Custom SIA restore code",
+          "cid_event": "Custom Contact ID code",
+          "delete": "Delete this zone",
+          "zone_index": "Zone"
+        },
+        "data_description": {
+          "type": "Burglary zones are reported through the alarm panel. Other types are 24-hour zones.",
+          "invert": "Use for sensors where 'on' means OK, e.g. a power sensor.",
+          "sia_alarm": "Two letters. Required for type 'Custom'."
+        }
+      },
+      "zone_edit": {
+        "title": "Edit zone",
+        "data": {
+          "entity_id": "Sensor",
+          "zone": "Zone number",
+          "type": "Zone type",
+          "invert": "Invert (off = alarm)",
+          "sia_alarm": "Custom SIA alarm code",
+          "sia_restore": "Custom SIA restore code",
+          "cid_event": "Custom Contact ID code",
+          "delete": "Delete this zone",
+          "zone_index": "Zone"
+        },
+        "data_description": {
+          "type": "Burglary zones are reported through the alarm panel. Other types are 24-hour zones.",
+          "invert": "Use for sensors where 'on' means OK, e.g. a power sensor.",
+          "sia_alarm": "Two letters. Required for type 'Custom'."
+        }
+      },
+      "zone_select": {
+        "title": "Select zone",
+        "data": {
+          "zone_index": "Zone"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No acknowledgement from the ARC: {error}",
+      "invalid_account": "Account must be 3–16 hex characters (0–9, A–F).",
+      "invalid_hex": "Must be 1–6 hex characters (0–9, A–F).",
+      "invalid_key": "The AES key must be 16, 24 or 32 bytes in the selected format.",
+      "backup_host_missing": "Enter the backup receiver address.",
+      "invalid_users": "Enter one user per line as name=number (0–999).",
+      "invalid_sia_code": "The SIA code must be two letters.",
+      "custom_needs_codes": "Type 'Custom' needs SIA alarm and restore codes and a Contact ID code.",
+      "duplicate_entity": "This sensor is already a zone.",
+      "duplicate_zone": "This zone number is already used."
+    }
+  },
+  "selector": {
+    "transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP"
+      }
+    },
+    "key_format": {
+      "options": {
+        "ascii": "ASCII",
+        "hex": "Hex"
+      }
+    },
+    "zone_type": {
+      "options": {
+        "burglary": "Burglary",
+        "fire": "Fire",
+        "panic": "Panic / hold-up",
+        "medical": "Medical",
+        "water": "Water leak",
+        "gas": "Gas",
+        "tamper": "Tamper",
+        "freeze": "Freeze",
+        "heat": "Heat",
+        "ac_power": "AC power loss",
+        "low_battery": "Low battery",
+        "custom": "Custom"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connection": {
+        "name": "Connection"
+      }
+    },
+    "sensor": {
+      "queue": {
+        "name": "Queued events"
+      },
+      "last_event": {
+        "name": "Last event"
+      },
+      "last_ack": {
+        "name": "Last acknowledgement"
+      },
+      "active_path": {
+        "name": "Active receiver",
+        "state": {
+          "primary": "Primary",
+          "backup": "Backup"
+        }
+      },
+      "last_error": {
+        "name": "Last error"
+      }
+    },
+    "button": {
+      "send_test": {
+        "name": "Send test report"
+      },
+      "heartbeat": {
+        "name": "Send heartbeat now"
+      }
+    }
+  }
+}

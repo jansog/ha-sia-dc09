@@ -1,0 +1,18 @@
+{
+  "domain": "sia_dc09",
+  "name": "SIA DC-09 Transmitter",
+  "after_dependencies": [
+    "alarm_control_panel"
+  ],
+  "codeowners": [
+    "@jansog"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/jansog/ha-sia-dc09",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/jansog/ha-sia-dc09/issues",
+  "requirements": [],
+  "version": "1.1.1"
+}

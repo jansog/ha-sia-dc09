@@ -1,0 +1,430 @@
+"""Gateway: watches Home Assistant entities and forwards events to the ARC."""
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+import uuid
+from datetime import datetime, timedelta
+from typing import Any
+
+from homeassistant.components import persistent_notification
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import Event, HomeAssistant, State, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import (
+    ARMED_STATES,
+    CONF_ACCOUNT,
+    CONF_CID_EVENT,
+    CONF_INVERT,
+    CONF_PANEL,
+    CONF_PARTITION,
+    CONF_PROTOCOL,
+    CONF_REPORT_STARTUP,
+    CONF_REPORT_UNAVAILABLE,
+    CONF_SIA_ALARM,
+    CONF_SIA_RESTORE,
+    CONF_SUPERVISION,
+    CONF_TEST_INTERVAL,
+    CONF_TYPE,
+    CONF_USERS,
+    CONF_ZONE,
+    CONF_ZONES,
+    EV_ARM_AWAY,
+    EV_ARM_STAY,
+    EV_CANCEL,
+    EV_DISARM,
+    EV_STARTUP,
+    EV_TEST,
+    PROTO_SIA,
+    SIGNAL_UPDATE,
+    STAY_STATES,
+    STORAGE_KEY,
+    STORAGE_VERSION,
+    ZONE_TYPES,
+)
+from .protocol import adm_cid_data, sia_dcs_data
+from .transmitter import DC09Transmitter, SendResult
+
+_LOGGER = logging.getLogger(__name__)
+NOTIFY_ID = "sia_dc09_connection"
+MAX_BACKOFF = 300
+
+
+class SiaGateway:
+    """Queue, supervision and entity tracking."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        conf: dict[str, Any],
+        tx: DC09Transmitter,
+    ) -> None:
+        self.hass = hass
+        self.entry_id = entry_id
+        self.signal = f"{SIGNAL_UPDATE}_{entry_id}"
+        self.tx = tx
+        self.transport: str = tx.transport
+        self.account: str = conf[CONF_ACCOUNT]
+        self.protocol: str = conf[CONF_PROTOCOL]
+        self.partition: int = conf[CONF_PARTITION]
+        self.supervision: int = conf[CONF_SUPERVISION]
+        self.test_interval: int = conf[CONF_TEST_INTERVAL]
+        self.panel: str | None = conf.get(CONF_PANEL)
+        self.users: dict[str, int] = {
+            str(k).lower(): int(v) for k, v in conf[CONF_USERS].items()
+        }
+        self.zones: list[dict] = conf[CONF_ZONES]
+        self.zone_by_entity = {z["entity_id"]: z for z in self.zones}
+        self.report_startup: bool = conf[CONF_REPORT_STARTUP]
+        self.report_unavailable: bool = conf[CONF_REPORT_UNAVAILABLE]
+
+        self._store: Store = Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}.{entry_id}")
+        self._queue: list[dict] = []
+        self._seq = 0
+        self._wake = asyncio.Event()
+        self._task: asyncio.Task | None = None
+        self._unsubs: list = []
+        self._fail_count = 0
+        self._next_null = 0.0
+        self._heartbeat_requested = True  # first link test right away (sets status)
+        self._alarmed_zones: list[int] = []
+
+        # Status shown by the entities
+        self.connected: bool | None = None
+        self.last_ack: datetime | None = None
+        self.last_error: str | None = None
+        self.last_event: str | None = None
+        self.last_event_time: datetime | None = None
+        self.active_path: str | None = None
+
+    # ------------------------------------------------------------------ lifecycle
+    async def async_start(self) -> None:
+        data = await self._store.async_load() or {}
+        self._seq = int(data.get("seq", 0))
+        self._queue = list(data.get("queue", []))
+        if self._queue:
+            _LOGGER.warning("Resending %d queued alarm event(s) from storage", len(self._queue))
+
+        self._task = self.hass.async_create_background_task(
+            self._worker(), f"sia_dc09_worker_{self.entry_id}"
+        )
+
+        if self.panel:
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, [self.panel], self._panel_changed)
+            )
+        if self.zones:
+            self._unsubs.append(
+                async_track_state_change_event(
+                    self.hass, list(self.zone_by_entity), self._zone_changed
+                )
+            )
+        if self.test_interval > 0:
+            self._unsubs.append(
+                async_track_time_interval(
+                    self.hass, self._periodic_test, timedelta(seconds=self.test_interval)
+                )
+            )
+        if self.report_startup:
+            self.queue_event(*EV_STARTUP, zone=0, description="Home Assistant startet")
+
+    async def async_stop(self, *_: Any) -> None:
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+        if self._task:
+            self._task.cancel()
+            self._task = None
+        await self._save()
+
+    # ------------------------------------------------------------------ queue
+    def queue_event(
+        self,
+        sia_code: str | None,
+        cid_event: int | None,
+        cid_qualifier: int = 1,
+        *,
+        zone: int = 0,
+        partition: int | None = None,
+        description: str = "",
+    ) -> None:
+        """Queue an event. Both codes may be given; the configured protocol decides."""
+        if self.protocol == PROTO_SIA and not sia_code:
+            raise ValueError("sia_code is required when protocol is SIA-DCS")
+        if self.protocol != PROTO_SIA and cid_event is None:
+            raise ValueError("cid_event is required when protocol is ADM-CID")
+        item = {
+            "uid": uuid.uuid4().hex,
+            "sia": sia_code,
+            "cid": cid_event,
+            "q": cid_qualifier,
+            "zone": zone,
+            "part": self.partition if partition is None else partition,
+            "desc": description or (sia_code or f"CID {cid_qualifier}{cid_event:03d}"),
+            "created": dt_util.utcnow().isoformat(),
+            "seq": None,
+        }
+        _LOGGER.info("Queued SIA DC-09 event: %s (zone %s)", item["desc"], zone)
+        self._queue.append(item)
+        self.hass.async_create_task(self._save())
+        self._wake.set()
+        self._notify()
+
+    def _build_data(self, item: dict) -> str:
+        if self.protocol == PROTO_SIA:
+            if not item.get("sia"):
+                raise ValueError("queued event has no SIA code")
+            return sia_dcs_data(self.account, item["sia"], item["zone"], item["part"])
+        if item.get("cid") is None:
+            raise ValueError("queued event has no Contact ID code")
+        return adm_cid_data(self.account, item["q"], item["cid"], item["zone"], item["part"])
+
+    def _next_seq(self) -> int:
+        self._seq = self._seq % 9999 + 1
+        return self._seq
+
+    async def _save(self) -> None:
+        await self._store.async_save({"seq": self._seq, "queue": self._queue})
+
+    @property
+    def queue_length(self) -> int:
+        return len(self._queue)
+
+    # ------------------------------------------------------------------ worker
+    async def _worker(self) -> None:
+        while True:
+            try:
+                await self._step()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - worker must never die
+                _LOGGER.exception("Unexpected error in SIA DC-09 worker")
+                await asyncio.sleep(5)
+
+    async def _step(self) -> None:
+        if not self._queue:
+            timeout = None
+            if self._heartbeat_requested:
+                timeout = 0.0
+            elif self.supervision > 0:
+                timeout = max(0.0, self._next_null - time.monotonic())
+            if timeout is None or timeout > 0:
+                try:
+                    await asyncio.wait_for(self._wake.wait(), timeout)
+                except asyncio.TimeoutError:
+                    pass
+            self._wake.clear()
+            if not self._queue and (
+                self._heartbeat_requested
+                or (self.supervision > 0 and time.monotonic() >= self._next_null)
+            ):
+                self._heartbeat_requested = False
+                await self._send_null()
+            return
+
+        item = self._queue[0]
+        try:
+            data = self._build_data(item)
+        except ValueError as err:
+            _LOGGER.error("Dropping event %s: %s", item.get("desc"), err)
+            self._queue.pop(0)
+            await self._save()
+            return
+        if item.get("seq") is None:
+            item["seq"] = self._next_seq()
+            await self._save()
+
+        result = await self.tx.send(self.protocol, item["seq"], data)
+        if result.ok:
+            self._queue.pop(0)
+            await self._save()
+            self._fail_count = 0
+            self._mark_ok(result, item["desc"])
+            return
+        if result.permanent:
+            self._queue.pop(0)
+            await self._save()
+            self._mark_fail(result)
+            persistent_notification.async_create(
+                self.hass,
+                f"Alarmsentralen avviste hendelsen «{item['desc']}»: {result.error}",
+                title="SIA DC-09: hendelse avvist",
+                notification_id=f"sia_dc09_rejected_{item['uid']}",
+            )
+            return
+
+        self._mark_fail(result)
+        self._fail_count += 1
+        delay = min(MAX_BACKOFF, 5 * 2 ** min(self._fail_count, 6))
+        _LOGGER.error(
+            "Could not deliver '%s' to ARC (%s). %d event(s) queued, retrying in %ds",
+            item["desc"], result.error, len(self._queue), delay,
+        )
+        await asyncio.sleep(delay)
+
+    async def _send_null(self) -> None:
+        seq = self._next_seq()
+        self._store.async_delay_save(
+            lambda: {"seq": self._seq, "queue": self._queue}, 30
+        )
+        result = await self.tx.send("NULL", seq, "", attempts=1)
+        now = time.monotonic()
+        if result.ok:
+            self._mark_ok(result, None)
+            self._next_null = now + self.supervision
+        else:
+            self._mark_fail(result)
+            self._next_null = now + min(self.supervision, 30)
+
+    # ------------------------------------------------------------------ status
+    def _mark_ok(self, result: SendResult, desc: str | None) -> None:
+        was_down = self.connected is False
+        self.connected = True
+        self.last_ack = dt_util.utcnow()
+        self.last_error = None
+        self.active_path = result.path
+        if desc:
+            self.last_event = desc
+            self.last_event_time = self.last_ack
+        if self.supervision > 0:
+            self._next_null = time.monotonic() + self.supervision
+        if was_down:
+            _LOGGER.warning("Connection to ARC restored via %s", result.path)
+            persistent_notification.async_dismiss(self.hass, NOTIFY_ID)
+        self._notify()
+
+    def _mark_fail(self, result: SendResult) -> None:
+        was_up = self.connected is not False
+        self.connected = False
+        self.last_error = result.error
+        if was_up:
+            persistent_notification.async_create(
+                self.hass,
+                f"Får ikke kontakt med alarmsentralen: {result.error}\n\n"
+                "Hendelser holdes i kø og sendes når forbindelsen er tilbake.",
+                title="SIA DC-09: forbindelse brutt",
+                notification_id=NOTIFY_ID,
+            )
+        self._notify()
+
+    @callback
+    def _notify(self) -> None:
+        async_dispatcher_send(self.hass, self.signal)
+
+    @callback
+    def request_heartbeat(self) -> None:
+        """Send a NULL link test as soon as the queue is empty."""
+        self._heartbeat_requested = True
+        self._wake.set()
+
+    # ------------------------------------------------------------------ tracking
+    def _user_number(self, state: State) -> int:
+        changed_by = state.attributes.get("changed_by")
+        if changed_by is None:
+            return 0
+        name = str(changed_by).strip()
+        if name.lower() in self.users:
+            return self.users[name.lower()]
+        return int(name) if name.isdigit() and int(name) <= 999 else 0
+
+    def _triggered_zones(self, state: State) -> list[int]:
+        zones: list[int] = []
+        open_sensors = state.attributes.get("open_sensors") or {}
+        for entity_id in open_sensors:
+            if entity_id in self.zone_by_entity:
+                zones.append(self.zone_by_entity[entity_id][CONF_ZONE])
+        if not zones:
+            for z in self.zones:
+                if z[CONF_TYPE] != "burglary":
+                    continue
+                st = self.hass.states.get(z["entity_id"])
+                if st and self._is_active(z, st.state):
+                    zones.append(z[CONF_ZONE])
+        return sorted(set(zones)) or [0]
+
+    @callback
+    def _panel_changed(self, event: Event) -> None:
+        old: State | None = event.data.get("old_state")
+        new: State | None = event.data.get("new_state")
+        if old is None or new is None:
+            return
+        o, n = old.state, new.state
+        if o == n or STATE_UNAVAILABLE in (o, n) or STATE_UNKNOWN in (o, n):
+            return
+        user = self._user_number(new)
+        name = new.attributes.get("changed_by") or "ukjent"
+
+        if o == "triggered":
+            for zone in self._alarmed_zones:
+                self.queue_event("BH", 130, 3, zone=zone, description=f"Innbrudd gjenopprettet sone {zone}")
+            self._alarmed_zones = []
+            if n == "disarmed":
+                self.queue_event(*EV_CANCEL, zone=user, description=f"Alarm avbrutt av {name}")
+
+        if n == "triggered":
+            self._alarmed_zones = self._triggered_zones(new)
+            for zone in self._alarmed_zones:
+                self.queue_event("BA", 130, 1, zone=zone, description=f"Innbruddsalarm sone {zone}")
+        elif n == "disarmed" and o in ARMED_STATES | {"triggered", "pending"}:
+            self.queue_event(*EV_DISARM, zone=user, description=f"Frakoblet av {name}")
+        elif n in ARMED_STATES and o not in ("triggered", "pending"):
+            # From disarmed/arming, or a change between armed modes.
+            ev = EV_ARM_STAY if n in STAY_STATES else EV_ARM_AWAY
+            self.queue_event(*ev, zone=user, description=f"Tilkoblet ({n}) av {name}")
+
+    @staticmethod
+    def _is_active(zone: dict, state: str) -> bool:
+        if zone[CONF_INVERT]:
+            return state == STATE_OFF
+        return state == STATE_ON
+
+    def _codes(self, zone: dict) -> tuple[str, str, int, str, str, int]:
+        base = ZONE_TYPES[zone[CONF_TYPE]]
+        return (
+            zone.get(CONF_SIA_ALARM) or base[0],
+            zone.get(CONF_SIA_RESTORE) or base[1],
+            zone.get(CONF_CID_EVENT) if zone.get(CONF_CID_EVENT) is not None else base[2],
+            base[3],
+            base[4],
+            base[5],
+        )
+
+    @callback
+    def _zone_changed(self, event: Event) -> None:
+        entity_id = event.data["entity_id"]
+        zone = self.zone_by_entity.get(entity_id)
+        old: State | None = event.data.get("old_state")
+        new: State | None = event.data.get("new_state")
+        if zone is None or old is None or new is None or old.state == new.state:
+            return
+        o, n = old.state, new.state
+        num = zone[CONF_ZONE]
+        alarm, restore, cid, trouble, trouble_r, cid_t = self._codes(zone)
+
+        if self.report_unavailable:
+            if n == STATE_UNAVAILABLE:
+                self.queue_event(trouble, cid_t, 1, zone=num, description=f"Feil/utilgjengelig sone {num}")
+                return
+            if o == STATE_UNAVAILABLE:
+                self.queue_event(trouble_r, cid_t, 3, zone=num, description=f"Feil gjenopprettet sone {num}")
+
+        if zone[CONF_TYPE] == "burglary":
+            return  # burglary is reported via the alarm panel (entry delay etc.)
+        was, now = self._is_active(zone, o), self._is_active(zone, n)
+        if now and not was:
+            self.queue_event(alarm, cid, 1, zone=num, description=f"{zone[CONF_TYPE]} alarm sone {num}")
+        elif was and not now and n != STATE_UNAVAILABLE:
+            self.queue_event(restore, cid, 3, zone=num, description=f"{zone[CONF_TYPE]} gjenopprettet sone {num}")
+
+    @callback
+    def _periodic_test(self, _now: datetime) -> None:
+        self.queue_event(*EV_TEST, zone=0, description="Periodisk testrapport")

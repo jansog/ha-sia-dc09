@@ -1,0 +1,240 @@
+{
+  "title": "SIA DC-09 alarmsentral",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Koble til alarmsentral",
+        "description": "Fyll inn opplysningene du har fått fra alarmsentralen.\n\n{error}",
+        "data": {
+          "host": "Mottakerserver (IP-adresse eller vertsnavn)",
+          "port": "Port",
+          "backup_host": "Reservemottaker (valgfri)",
+          "backup_port": "Port, reservemottaker",
+          "transport": "Transport",
+          "protocol": "Meldingsformat",
+          "account": "Objektnummer (kontonummer)",
+          "receiver": "Mottakernummer (valgfritt)",
+          "line_prefix": "Linjeprefiks",
+          "encryption_key": "AES-nøkkel (valgfri)",
+          "key_format": "Nøkkelformat",
+          "test_connection": "Test forbindelsen før lagring"
+        },
+        "data_description": {
+          "account": "3–16 hex-tegn (0–9, A–F), oppgitt av alarmsentralen.",
+          "receiver": "R-feltet i DC-09. La stå tomt hvis sentralen ikke bruker det.",
+          "line_prefix": "L-feltet i DC-09, vanligvis 0.",
+          "encryption_key": "16, 24 eller 32 tegn (AES-128/192/256). Tomt = ukryptert.",
+          "key_format": "«ascii» hvis nøkkelen er vanlig tekst, «hex» hvis den er heksadesimal (32/48/64 tegn).",
+          "test_connection": "Sender en heartbeat (NULL) til hver mottaker og krever kvittering (ACK)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Fikk ikke kvittering fra alarmsentralen: {error}",
+      "invalid_account": "Objektnummeret må være 3–16 hex-tegn (0–9, A–F).",
+      "invalid_hex": "Må være 1–6 hex-tegn (0–9, A–F).",
+      "invalid_key": "AES-nøkkelen må være 16, 24 eller 32 byte i valgt format.",
+      "backup_host_missing": "Oppgi adressen til reservemottakeren.",
+      "invalid_users": "Skriv én bruker per linje som navn=nummer (0–999).",
+      "invalid_sia_code": "SIA-koden må være to bokstaver.",
+      "custom_needs_codes": "Typen «Egendefinert» krever SIA-kode for alarm og gjenoppretting og en Contact ID-kode.",
+      "duplicate_entity": "Denne sensoren er allerede en sone.",
+      "duplicate_zone": "Sonenummeret er allerede i bruk."
+    },
+    "abort": {
+      "already_configured": "Denne alarmsentralen og objektnummeret er allerede satt opp."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SIA DC-09-innstillinger",
+        "description": "Objektnummer **{account}** → **{host}**\n\nSoner:\n{zones}\n\nEndringer lagres først når du velger «Lagre og lukk».",
+        "menu_options": {
+          "connection": "Tilkobling (server, objektnummer, AES-nøkkel)",
+          "timing": "Heartbeat og tidsinnstillinger",
+          "panel": "Alarmpanel og brukere",
+          "zone_add": "Legg til sone",
+          "zone_select": "Endre eller slett sone",
+          "save": "Lagre og lukk"
+        }
+      },
+      "connection": {
+        "title": "Tilkobling",
+        "description": "{error}",
+        "data": {
+          "host": "Mottakerserver (IP-adresse eller vertsnavn)",
+          "port": "Port",
+          "backup_host": "Reservemottaker (valgfri)",
+          "backup_port": "Port, reservemottaker",
+          "transport": "Transport",
+          "protocol": "Meldingsformat",
+          "account": "Objektnummer (kontonummer)",
+          "receiver": "Mottakernummer (valgfritt)",
+          "line_prefix": "Linjeprefiks",
+          "encryption_key": "AES-nøkkel (valgfri)",
+          "key_format": "Nøkkelformat",
+          "test_connection": "Test forbindelsen før lagring"
+        },
+        "data_description": {
+          "account": "3–16 hex-tegn (0–9, A–F), oppgitt av alarmsentralen.",
+          "receiver": "R-feltet i DC-09. La stå tomt hvis sentralen ikke bruker det.",
+          "line_prefix": "L-feltet i DC-09, vanligvis 0.",
+          "encryption_key": "16, 24 eller 32 tegn (AES-128/192/256). Tomt = ukryptert.",
+          "key_format": "«ascii» hvis nøkkelen er vanlig tekst, «hex» hvis den er heksadesimal (32/48/64 tegn).",
+          "test_connection": "Sender en heartbeat (NULL) til hver mottaker og krever kvittering (ACK)."
+        }
+      },
+      "timing": {
+        "title": "Heartbeat og tidsinnstillinger",
+        "data": {
+          "supervision_interval": "Heartbeat-intervall (NULL)",
+          "test_report_interval": "Intervall for testrapport",
+          "ack_timeout": "Ventetid på kvittering (ACK)",
+          "retries": "Forsøk per mottaker"
+        },
+        "data_description": {
+          "supervision_interval": "Sekunder mellom linjetester. Avtal verdien med sentralen. 0 = av.",
+          "test_report_interval": "Sekunder mellom testrapporter (RP / CID 602). 86400 = én gang i døgnet. 0 = av.",
+          "retries": "Antall forsøk før den går videre til reservemottakeren."
+        }
+      },
+      "panel": {
+        "title": "Alarmpanel og brukere",
+        "data": {
+          "alarm_panel": "Alarmpanel (f.eks. Alarmo)",
+          "partition": "Område (partisjon)",
+          "users": "Brukere",
+          "report_startup": "Send melding når Home Assistant starter (RR / CID 305)",
+          "report_unavailable": "Send sonefeil når en sensor blir utilgjengelig"
+        },
+        "data_description": {
+          "users": "Én bruker per linje: navn=nummer, f.eks. «Ola=1». Navnet må være likt brukernavnet i Alarmo.",
+          "alarm_panel": "Tilkobling, frakobling og innbrudd sendes fra dette panelet."
+        }
+      },
+      "zone_add": {
+        "title": "Legg til sone",
+        "data": {
+          "entity_id": "Sensor",
+          "zone": "Sonenummer",
+          "type": "Sonetype",
+          "invert": "Inverter (av = alarm)",
+          "sia_alarm": "Egen SIA-kode for alarm",
+          "sia_restore": "Egen SIA-kode for gjenoppretting",
+          "cid_event": "Egen Contact ID-kode",
+          "delete": "Slett denne sonen",
+          "zone_index": "Sone"
+        },
+        "data_description": {
+          "type": "Innbruddssoner sendes via alarmpanelet. Andre typer sendes direkte (døgnsoner).",
+          "invert": "Bruk for sensorer der «på» betyr OK, f.eks. strømsensor (device_class power).",
+          "sia_alarm": "To bokstaver. Påkrevd for typen «Egendefinert»."
+        }
+      },
+      "zone_edit": {
+        "title": "Endre sone",
+        "data": {
+          "entity_id": "Sensor",
+          "zone": "Sonenummer",
+          "type": "Sonetype",
+          "invert": "Inverter (av = alarm)",
+          "sia_alarm": "Egen SIA-kode for alarm",
+          "sia_restore": "Egen SIA-kode for gjenoppretting",
+          "cid_event": "Egen Contact ID-kode",
+          "delete": "Slett denne sonen",
+          "zone_index": "Sone"
+        },
+        "data_description": {
+          "type": "Innbruddssoner sendes via alarmpanelet. Andre typer sendes direkte (døgnsoner).",
+          "invert": "Bruk for sensorer der «på» betyr OK, f.eks. strømsensor (device_class power).",
+          "sia_alarm": "To bokstaver. Påkrevd for typen «Egendefinert»."
+        }
+      },
+      "zone_select": {
+        "title": "Velg sone",
+        "data": {
+          "zone_index": "Sone"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Fikk ikke kvittering fra alarmsentralen: {error}",
+      "invalid_account": "Objektnummeret må være 3–16 hex-tegn (0–9, A–F).",
+      "invalid_hex": "Må være 1–6 hex-tegn (0–9, A–F).",
+      "invalid_key": "AES-nøkkelen må være 16, 24 eller 32 byte i valgt format.",
+      "backup_host_missing": "Oppgi adressen til reservemottakeren.",
+      "invalid_users": "Skriv én bruker per linje som navn=nummer (0–999).",
+      "invalid_sia_code": "SIA-koden må være to bokstaver.",
+      "custom_needs_codes": "Typen «Egendefinert» krever SIA-kode for alarm og gjenoppretting og en Contact ID-kode.",
+      "duplicate_entity": "Denne sensoren er allerede en sone.",
+      "duplicate_zone": "Sonenummeret er allerede i bruk."
+    }
+  },
+  "selector": {
+    "transport": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP"
+      }
+    },
+    "key_format": {
+      "options": {
+        "ascii": "ASCII",
+        "hex": "Hex"
+      }
+    },
+    "zone_type": {
+      "options": {
+        "burglary": "Innbrudd",
+        "fire": "Brann",
+        "panic": "Panikk/overfall",
+        "medical": "Medisinsk",
+        "water": "Vannlekkasje",
+        "gas": "Gass",
+        "tamper": "Sabotasje",
+        "freeze": "Frost",
+        "heat": "Varme",
+        "ac_power": "Strømbrudd (230 V)",
+        "low_battery": "Lavt batteri",
+        "custom": "Egendefinert"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connection": {
+        "name": "Forbindelse"
+      }
+    },
+    "sensor": {
+      "queue": {
+        "name": "Hendelser i kø"
+      },
+      "last_event": {
+        "name": "Siste hendelse"
+      },
+      "last_ack": {
+        "name": "Siste kvittering"
+      },
+      "active_path": {
+        "name": "Aktiv mottaker",
+        "state": {
+          "primary": "Primær",
+          "backup": "Reserve"
+        }
+      },
+      "last_error": {
+        "name": "Siste feil"
+      }
+    },
+    "button": {
+      "send_test": {
+        "name": "Send testrapport"
+      },
+      "heartbeat": {
+        "name": "Send heartbeat nå"
+      }
+    }
+  }
+}
