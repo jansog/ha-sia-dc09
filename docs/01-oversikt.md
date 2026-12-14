@@ -13,7 +13,8 @@ Dette er dokumentasjonen for `sia_dc09` versjon 1.1.1. Integrasjonen sender alar
 | [Teknisk referanse](05-teknisk-referanse.md) | Utviklere og revisorer | Moduler, protokoll, kryptering, kø og hendelseslogikk |
 | [Sikkerhet og drift](06-sikkerhet-og-drift.md) | Eier og driftsansvarlig | Trusler, anbefalinger, drift, godkjenning og testplan |
 | [Feilsøking](07-feilsoking.md) | Alle | Vanlige feil og hvordan de løses |
-| [Endringslogg](08-endringslogg.md) | Alle | Hva som er endret i hver versjon |
+| [Dokumentasjon for alarmsentral](08-dokumentasjon-for-alarmsentral.md) | Eier og alarmsentral | Dokumentpakke for godkjenning: beskrivelse, skjemaer, egenvurdering og testprotokoll |
+| [Endringslogg](09-endringslogg.md) | Alle | Hva som er endret i hver versjon |
 
 ## Hva integrasjonen gjør
 

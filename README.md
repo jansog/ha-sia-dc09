@@ -40,7 +40,8 @@ Fullstendig dokumentasjon ligger i mappen [`docs`](docs/01-oversikt.md):
 | [Teknisk referanse](docs/05-teknisk-referanse.md) | Moduler, protokoll, kryptering, kø og hendelseslogikk |
 | [Sikkerhet og drift](docs/06-sikkerhet-og-drift.md) | Trusler, anbefalinger, drift, godkjenning og testplan |
 | [Feilsøking](docs/07-feilsoking.md) | Vanlige feil og hvordan de løses |
-| [Endringslogg](docs/08-endringslogg.md) | Hva som er endret i hver versjon |
+| [Dokumentasjon for alarmsentral](docs/08-dokumentasjon-for-alarmsentral.md) | Dokumentpakke for godkjenning: beskrivelse, skjemaer, egenvurdering og testprotokoll |
+| [Endringslogg](docs/09-endringslogg.md) | Hva som er endret i hver versjon |
 
 ## Installasjon
 
