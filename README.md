@@ -1,3 +1,5 @@
+<p align="center"><img src="custom_components/sia_dc09/brand/icon.png" alt="SIA DC-09-gateway" width="128"></p>
+
 # SIA DC-09-gateway for Home Assistant
 
 Egen integrasjon (custom integration) som gjør Home Assistant til en **SIA DC-09-sender**. Alarmhendelser fra **Konnected Alarm Panel Pro** (ESPHome-soner) og et alarmpanel i Home Assistant (anbefalt: **Alarmo**) sendes over IP til en ekstern alarmsentral.
