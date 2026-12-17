@@ -48,6 +48,7 @@ from .const import (
     STAY_STATES,
     STORAGE_KEY,
     STORAGE_VERSION,
+    PANEL_BURGLARY_TYPES,
     ZONE_TYPES,
 )
 from .protocol import adm_cid_data, sia_dcs_data
@@ -344,7 +345,7 @@ class SiaGateway:
                 zones.append(self.zone_by_entity[entity_id][CONF_ZONE])
         if not zones:
             for z in self.zones:
-                if z[CONF_TYPE] != "burglary":
+                if z[CONF_TYPE] not in PANEL_BURGLARY_TYPES:
                     continue
                 st = self.hass.states.get(z["entity_id"])
                 if st and self._is_active(z, st.state):
@@ -365,7 +366,8 @@ class SiaGateway:
 
         if o == "triggered":
             for zone in self._alarmed_zones:
-                self.queue_event("BH", 130, 3, zone=zone, description=f"Innbrudd gjenopprettet sone {zone}")
+                _, restore, cid = self._burglary_codes(zone)
+                self.queue_event(restore, cid, 3, zone=zone, description=f"Innbrudd gjenopprettet sone {zone}")
             self._alarmed_zones = []
             if n == "disarmed":
                 self.queue_event(*EV_CANCEL, zone=user, description=f"Alarm avbrutt av {name}")
@@ -373,13 +375,22 @@ class SiaGateway:
         if n == "triggered":
             self._alarmed_zones = self._triggered_zones(new)
             for zone in self._alarmed_zones:
-                self.queue_event("BA", 130, 1, zone=zone, description=f"Innbruddsalarm sone {zone}")
+                alarm, _, cid = self._burglary_codes(zone)
+                self.queue_event(alarm, cid, 1, zone=zone, description=f"Innbruddsalarm sone {zone}")
         elif n == "disarmed" and o in ARMED_STATES | {"triggered", "pending"}:
             self.queue_event(*EV_DISARM, zone=user, description=f"Frakoblet av {name}")
         elif n in ARMED_STATES and o not in ("triggered", "pending"):
             # From disarmed/arming, or a change between armed modes.
             ev = EV_ARM_STAY if n in STAY_STATES else EV_ARM_AWAY
             self.queue_event(*ev, zone=user, description=f"Tilkoblet ({n}) av {name}")
+
+    def _burglary_codes(self, num: int) -> tuple[str, str, int]:
+        """SIA alarm/restore and Contact ID code for a burglary zone number."""
+        for z in self.zones:
+            if z[CONF_ZONE] == num and z[CONF_TYPE] in PANEL_BURGLARY_TYPES:
+                alarm, restore, cid, *_ = self._codes(z)
+                return alarm, restore, cid
+        return "BA", "BH", 130
 
     @staticmethod
     def _is_active(zone: dict, state: str) -> bool:
@@ -417,7 +428,7 @@ class SiaGateway:
             if o == STATE_UNAVAILABLE:
                 self.queue_event(trouble_r, cid_t, 3, zone=num, description=f"Feil gjenopprettet sone {num}")
 
-        if zone[CONF_TYPE] == "burglary":
+        if zone[CONF_TYPE] in PANEL_BURGLARY_TYPES:
             return  # burglary is reported via the alarm panel (entry delay etc.)
         was, now = self._is_active(zone, o), self._is_active(zone, n)
         if now and not was:

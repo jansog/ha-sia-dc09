@@ -242,7 +242,7 @@ Fyll ut under den felles testen med sentralen. Mål tiden fra hendelsen til den 
 | 6 | Frakobling under alarm | BC / 1406, BH / 3130 og OP / 1401 |  |  |  |
 | 7 | Brann | FA / 1110 og FH / 3110 |  |  |  |
 | 8 | Vannlekkasje | WA / 1154 og WH / 3154 |  |  |  |
-| 9 | Panikk | PA / 1120 |  |  |  |
+| 9 | Panikk | PA / 1123 |  |  |  |
 | 10 | Sabotasje | TA / 1137 og TR / 3137 |  |  |  |
 | 11 | Konnected-kortet koblet fra | Sonefeil for hver sone |  |  |  |
 | 12 | Testrapport | RP / 1602 |  |  |  |

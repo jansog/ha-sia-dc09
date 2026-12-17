@@ -37,9 +37,18 @@ PROTO_CID = "ADM-CID"
 
 # type: (SIA alarm, SIA restore, Contact ID event, SIA trouble, SIA trouble restore, CID trouble)
 ZONE_TYPES: dict[str, tuple[str, str, int, str, str, int]] = {
+    # Burglary types follow the Contact ID codes SATEL INTEGRA sends per zone type.
     "burglary": ("BA", "BH", 130, "BT", "BJ", 380),
+    "entry_exit": ("BA", "BH", 134, "BT", "BJ", 380),
+    "interior": ("BA", "BH", 132, "BT", "BJ", 380),
+    "perimeter": ("BA", "BH", 131, "BT", "BJ", 380),
+    "day_night": ("BA", "BH", 135, "BT", "BJ", 380),
+    "burglary_24h": ("BA", "BH", 133, "BT", "BJ", 380),
     "fire": ("FA", "FH", 110, "FT", "FJ", 373),
-    "panic": ("PA", "PH", 120, "UT", "UJ", 380),
+    "fire_smoke": ("FA", "FH", 111, "FT", "FJ", 373),
+    "fire_heat": ("FA", "FH", 114, "FT", "FJ", 373),
+    "panic": ("PA", "PH", 123, "UT", "UJ", 380),
+    "panic_silent": ("PA", "PH", 122, "UT", "UJ", 380),
     "medical": ("MA", "MH", 100, "UT", "UJ", 380),
     "water": ("WA", "WH", 154, "UT", "UJ", 380),
     "gas": ("GA", "GH", 151, "UT", "UJ", 380),
@@ -50,6 +59,9 @@ ZONE_TYPES: dict[str, tuple[str, str, int, str, str, int]] = {
     "low_battery": ("YT", "YR", 302, "UT", "UJ", 380),
     "custom": ("", "", 0, "UT", "UJ", 380),
 }
+
+# Zone types that are reported through the alarm panel (only when armed).
+PANEL_BURGLARY_TYPES = {"burglary", "entry_exit", "interior", "perimeter", "day_night"}
 
 # Panel events: (SIA code, CID event, CID qualifier)
 EV_ARM_AWAY = ("CL", 401, 3)

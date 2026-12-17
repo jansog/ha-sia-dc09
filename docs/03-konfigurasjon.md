@@ -75,13 +75,23 @@ Soner legges til under **Konfigurer → Legg til sone** og endres eller slettes 
 | Egen SIA-kode for gjenoppretting | To bokstaver | Overstyrer koden for typen |
 | Egen Contact ID-kode | 0–999 | Overstyrer koden for typen |
 
-Innbruddssoner sendes bare gjennom alarmpanelet, slik at inngangsforsinkelsen blir respektert. Alle andre typer er døgnsoner og sendes direkte når sensoren endrer seg.
+Innbruddssonene (momentan, inngang/utgang, innvendig, skallsikring og dag/natt) sendes bare gjennom alarmpanelet, slik at inngangsforsinkelsen blir respektert. Alle andre typer, også «Innbrudd – 24 t», er døgnsoner og sendes direkte når sensoren endrer seg.
+
+Contact ID-kodene følger det SATEL INTEGRA sender for tilsvarende sonetype. Velg samme type som sonen hadde i INTEGRA 32, så får alarmsentralen de samme kodene som før.
 
 | Sonetype | SIA alarm / gjenoppretting | Contact ID | SIA feil / feil borte | CID feil |
 | --- | --- | --- | --- | --- |
-| Innbrudd | BA / BH (via panelet) | 130 | BT / BJ | 380 |
+| Innbrudd (momentan) | BA / BH (via panelet) | 130 | BT / BJ | 380 |
+| Innbrudd – inngang/utgang | BA / BH (via panelet) | 134 | BT / BJ | 380 |
+| Innbrudd – innvendig | BA / BH (via panelet) | 132 | BT / BJ | 380 |
+| Innbrudd – skallsikring | BA / BH (via panelet) | 131 | BT / BJ | 380 |
+| Innbrudd – dag/natt | BA / BH (via panelet) | 135 | BT / BJ | 380 |
+| Innbrudd – 24 t | BA / BH (alltid) | 133 | BT / BJ | 380 |
 | Brann | FA / FH | 110 | FT / FJ | 373 |
-| Panikk/overfall | PA / PH | 120 | UT / UJ | 380 |
+| Brann – røyk | FA / FH | 111 | FT / FJ | 373 |
+| Brann – varme | FA / FH | 114 | FT / FJ | 373 |
+| Panikk/overfall – hørbar | PA / PH | 123 | UT / UJ | 380 |
+| Panikk/overfall – stille | PA / PH | 122 | UT / UJ | 380 |
 | Medisinsk | MA / MH | 100 | UT / UJ | 380 |
 | Vannlekkasje | WA / WH | 154 | UT / UJ | 380 |
 | Gass | GA / GH | 151 | UT / UJ | 380 |

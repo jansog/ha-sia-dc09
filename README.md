@@ -153,11 +153,12 @@ sia_dc09:
 | Tilkoblet borte / ferie / egendefinert | `CL` + bruker | `3401` + bruker |
 | Tilkoblet hjemme / natt | `NL` + bruker | `3441` + bruker |
 | Frakoblet (fra tilkoblet, inngangsforsinkelse eller utløst) | `OP` + bruker | `1401` + bruker |
-| Alarmo `triggered` | `BA` per sone som utløste | `1130` per sone |
-| Utløst → avsluttet | `BH` per sone | `3130` per sone |
+| Alarmo `triggered` | `BA` per sone som utløste | `1130`/`1131`/`1132`/`1134`/`1135` per sone, etter sonetype |
+| Utløst → avsluttet | `BH` per sone | `3130` osv. per sone |
+| Innbrudd 24 t | `BA` / `BH` | `1133` / `3133` |
 | Utløst → frakoblet | `BC` + bruker (avbrutt) | `1406` + bruker |
-| Brann på / av | `FA` / `FH` | `1110` / `3110` |
-| Panikk | `PA` / `PH` | `1120` / `3120` |
+| Brann på / av | `FA` / `FH` | `1110` / `3110` (røyk `1111`, varme `1114`) |
+| Panikk hørbar / stille | `PA` / `PH` | `1123` / `1122` |
 | Medisinsk | `MA` / `MH` | `1100` / `3100` |
 | Vann | `WA` / `WH` | `1154` / `3154` |
 | Gass | `GA` / `GH` | `1151` / `3151` |

@@ -2,6 +2,7 @@
 
 | Versjon | Dato | Endringer |
 | --- | --- | --- |
+| 1.2.0 | 17.12.2026 | Sonetyper som i SATEL INTEGRA: innbrudd inngang/utgang (134), innvendig (132), skallsikring (131), dag/natt (135) og 24 t (133), brann røyk (111) og varme (114), panikk hørbar (123) og stille (122). Innbrudd via panelet bruker nå koden for sonetypen, og egen Contact ID-kode på en innbruddssone blir brukt. Panikk sender nå 123 i stedet for 120. 1 ny test |
 | 1.1.3 | 17.12.2026 | Retting: valg av sone under «Endre eller slett sone» er nå en liste med radioknapper som alltid kan velges. Menyteksten forklarer hvor soner endres. 2 nye tester |
 | 1.1.2 | 17.12.2026 | Eget ikon i Home Assistant og HACS (mappen `brand/`). Krever Home Assistant 2026.3 eller nyere for å vises |
 | 1.1.1 | 14.12.2026 | Sikkerhet: med kryptering på godtas bare kryptert ACK med riktig sekvensnummer og objektnummer og tidsstempel innenfor 120 sekunder. DUH sletter ikke lenger hendelser. Klar for GitHub og HACS. 6 nye tester |
