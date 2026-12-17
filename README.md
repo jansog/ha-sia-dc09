@@ -29,6 +29,10 @@ Merk: Home Assistants innebygde **SIA**-integrasjon er en *mottaker*. Den lar al
 - Varsel i Home Assistant når forbindelsen brytes eller en hendelse blir avvist
 
 
+## Testmottak
+
+Repoet har også et testmottak, **SIA DC-09 testmottak**, som kan installeres som app (tillegg) i Home Assistant. Det tar imot meldingene fra integrasjonen, viser dem på en nettside, og lar deg velge hvordan mottaket svarer. Slik tester du alarmoverføringen før du kobler til alarmsentralen. Se [dokumentasjonen for testmottaket](sia_dc09_testmottak/DOCS.md).
+
 ## Dokumentasjon
 
 Fullstendig dokumentasjon ligger i mappen [`docs`](docs/01-oversikt.md):

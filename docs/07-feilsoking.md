@@ -39,14 +39,15 @@ Loggen under **Innstillinger → System → Logger** viser da hver ramme som sen
 
 Gå til **Innstillinger → Enheter og tjenester → SIA DC-09**, trykk på de tre prikkene og velg **Last ned diagnostikk**. Filen inneholder innstillingene, status og køen. AES-nøkkelen er fjernet, men filen kan inneholde brukernavn og IP-adresser. Se gjennom den før du deler den.
 
-## Testmottakeren
+## Testmottaket
 
-Repoet har en enkel DC-09-mottaker i `tools/test_receiver.py`. Den viser alle meldinger og svarer med ACK, eller med NAK når klokken går feil.
+Repoet har et testmottak med nettside, [SIA DC-09 testmottak](../sia_dc09_testmottak/DOCS.md). Det tar imot meldingene, viser dem tolket, og lar deg velge hvordan mottaket svarer: vanlig kvittering, ingen svar, forsinket svar, NAK, DUH eller falske kvitteringer. Det melder også linjebrudd når meldingene stopper.
 
-1. Installer Python 3 på en PC i samme nett, og kjør `pip install cryptography`.
-2. Start mottakeren med samme nøkkel som i oppsettet: `python3 tools/test_receiver.py --port 12000 --key <nøkkel>`. Legg til `--key-format hex` for en hex-nøkkel.
-3. Legg inn PC-ens IP-adresse som mottakerserver i Home Assistant.
-4. Koble Alarmo til og fra, og se at meldingene vises i terminalen.
-5. Sett tilbake sentralens adresse når du er ferdig.
+![Nettsiden til testmottaket](images/testmottak.png)
 
-Mottakeren lytter på alle nettverkskort, både TCP og UDP. Bruk den bare til testing.
+- **I Home Assistant:** Legg til `https://github.com/jansog/ha-sia-dc09` under **Innstillinger → Apper → App-butikk → Repositorier**, og installer **SIA DC-09 testmottak**.
+- **På en PC:** `pip install cryptography`, og deretter `python3 sia_dc09_testmottak/testmottak.py --account 1234:<nøkkel>`. Åpne `http://localhost:8099`.
+
+Sett mottakerserveren i integrasjonen til adressen der testmottaket kjører, og port 12000. Husk å sette tilbake alarmsentralens adresse etterpå.
+
+Det enkle kommandolinjeprogrammet `tools/test_receiver.py` finnes fortsatt, for den som bare vil se meldingene i en terminal.

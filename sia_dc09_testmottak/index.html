@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIA DC-09 testmottak</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2733; --muted:#5f6b78; --line:#dde2e8; --accent:#1f6fd1;
+          --ok:#1e7d3a; --okbg:#e6f4ea; --warn:#8a5a00; --warnbg:#fff4d6; --bad:#b3261e; --badbg:#fde7e6; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111418; --card:#1b2027; --text:#e7ebf0; --muted:#9aa6b2; --line:#2c333c; --accent:#5aa2ff;
+            --ok:#7fd69a; --okbg:#173322; --warn:#f2c46b; --warnbg:#3a2e12; --bad:#ff8a80; --badbg:#3b1a19; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 20px 4px; }
+  h1 { font-size:20px; font-weight:600; margin:0; }
+  .sub { color:var(--muted); font-size:13px; }
+  main { padding:12px 20px 24px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card h2 { font-size:15px; font-weight:600; margin:0 0 10px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  select, input, button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line);
+                          border-radius:8px; padding:6px 10px; }
+  button { cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .accounts { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+  .acc { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .acc b { font-size:15px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .ok { background:var(--okbg); color:var(--ok); } .warn { background:var(--warnbg); color:var(--warn); }
+  .bad { background:var(--badbg); color:var(--bad); } .muted { color:var(--muted); }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; white-space:nowrap; }
+  td.wrap { white-space:normal; min-width:200px; }
+  th { color:var(--muted); font-weight:600; position:sticky; top:0; background:var(--card); }
+  code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12px; }
+  .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SIA DC-09 testmottak</h1>
+  <div class="sub" id="sub">Kobler til …</div>
+</header>
+<main>
+  <section class="card">
+    <h2>Kontoer og linje</h2>
+    <div class="accounts" id="accounts"></div>
+  </section>
+
+  <section class="card">
+    <h2>Svar fra mottaket</h2>
+    <div class="row">
+      <label for="mode">Svarmodus</label>
+      <select id="mode"></select>
+      <label for="delay">Forsinkelse</label>
+      <input id="delay" type="number" min="1" max="120" step="1" style="width:80px"> s
+      <button class="primary" id="apply">Bruk</button>
+    </div>
+    <div class="hint" id="modehint"></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Mottatte meldinger</h2>
+      <div class="row">
+        <a id="csv" href="hendelser.csv" download="hendelser.csv"><button>Last ned CSV</button></a>
+        <button id="clear">Tøm listen</button>
+      </div>
+    </div>
+    <div class="tablewrap" style="margin-top:10px">
+      <table>
+        <thead><tr>
+          <th>Tid</th><th>Konto</th><th>Type</th><th>Sekv.</th><th>Kode</th><th>Hendelse</th>
+          <th>Omr.</th><th>Sone/bruker</th><th>AES</th><th>Klokke</th><th>Svar</th><th>Status</th>
+        </tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+const hints = {
+  ack: "Vanlig drift. Senderen skal fjerne meldingen fra køen.",
+  none: "Senderen skal prøve igjen og gå over til reservemottakeren. Køen skal vokse.",
+  delay: "Lengre forsinkelse enn ventetiden i senderen skal gi nye forsøk med samme sekvensnummer.",
+  nak: "Senderen skal sende på nytt med nytt tidsstempel.",
+  duh: "Senderen skal beholde meldingen i køen og varsle om feil.",
+  plain_ack: "Med kryptering skal senderen avvise kvitteringen og prøve igjen.",
+  wrong_seq: "Senderen skal avvise kvitteringen og prøve igjen.",
+  old_ack: "Med kryptering skal senderen avvise kvitteringen som mulig gjentak (replay)."
+};
+const $ = id => document.getElementById(id);
+let modesFilled = false;
+
+function cell(tr, text, cls) {
+  const td = document.createElement("td");
+  td.textContent = text == null ? "" : String(text);
+  if (cls) td.className = cls;
+  tr.appendChild(td);
+  return td;
+}
+function pill(td, text, kind) {
+  td.textContent = "";
+  const s = document.createElement("span");
+  s.className = "pill " + kind; s.textContent = text; td.appendChild(s);
+}
+function statusKind(s) {
+  if (s === "OK") return "ok";
+  if (s === "Advarsel" || s === "Ukjent konto" || s === "Testsvar") return "warn";
+  return "bad";
+}
+
+async function refresh() {
+  let st;
+  try { st = await (await fetch("state", {cache: "no-store"})).json(); }
+  catch (e) { $("sub").textContent = "Mister kontakten med mottaket …"; return; }
+  $("sub").textContent = `Versjon ${st.version} · linjebrudd etter ${st.supervision || "–"} s uten melding · oppdateres hvert 2. sekund`;
+
+  if (!modesFilled) {
+    for (const [k, v] of Object.entries(st.modes)) {
+      const o = document.createElement("option"); o.value = k; o.textContent = v; $("mode").appendChild(o);
+    }
+    $("mode").value = st.mode; $("delay").value = st.delay; modesFilled = true; showHint();
+  }
+
+  const acc = $("accounts"); acc.textContent = "";
+  if (!st.accounts.length) {
+    const d = document.createElement("div"); d.className = "muted";
+    d.textContent = "Ingen kontoer satt opp. Alle kontoer godtas, ukryptert."; acc.appendChild(d);
+  }
+  for (const a of st.accounts) {
+    const d = document.createElement("div"); d.className = "acc";
+    const b = document.createElement("b"); b.textContent = a.account; d.appendChild(b);
+    d.appendChild(document.createTextNode(a.encrypted ? "  · AES" : "  · ukryptert"));
+    const line = document.createElement("div"); line.style.marginTop = "6px";
+    const p = document.createElement("span");
+    p.className = "pill " + (a.line === "OK" ? "ok" : a.line === "Venter" ? "warn" : "bad");
+    p.textContent = a.line; line.appendChild(p);
+    const last = document.createElement("span"); last.className = "muted";
+    last.textContent = a.last == null ? "  ingen meldinger ennå" : `  siste melding for ${a.last} s siden`;
+    line.appendChild(last); d.appendChild(line);
+    if (!a.known) { const w = document.createElement("div"); w.className = "muted"; w.textContent = "Ikke satt opp i mottaket"; d.appendChild(w); }
+    acc.appendChild(d);
+  }
+
+  const tb = $("events"); tb.textContent = "";
+  for (const e of st.events) {
+    const tr = document.createElement("tr");
+    cell(tr, (e.time || "").slice(11)); cell(tr, e.account); cell(tr, e.type); cell(tr, e.seq);
+    const c = cell(tr, ""); const code = document.createElement("code"); code.textContent = e.code || ""; c.appendChild(code);
+    cell(tr, e.text, "wrap"); cell(tr, e.area); cell(tr, e.zone); cell(tr, e.encrypted);
+    cell(tr, e.skew === "" || e.skew == null ? "" : (e.skew > 0 ? "+" : "") + e.skew + " s");
+    cell(tr, e.reply);
+    const s = cell(tr, "", "wrap"); pill(s, e.status || "", statusKind(e.status));
+    if (e.detail && e.status !== "OK") { const d = document.createElement("div"); d.className = "muted"; d.textContent = e.detail; s.appendChild(d); }
+    tr.title = e.detail || "";
+    tb.appendChild(tr);
+  }
+}
+function showHint() { $("modehint").textContent = hints[$("mode").value] || ""; $("delay").disabled = $("mode").value !== "delay"; }
+$("mode").addEventListener("change", showHint);
+$("apply").addEventListener("click", async () => {
+  const delay = Math.round(Number($("delay").value));
+  if ($("mode").value === "delay" && !(delay >= 1 && delay <= 120)) { $("modehint").textContent = "Forsinkelsen må være 1–120 sekunder."; return; }
+  await fetch("mode", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({mode: $("mode").value, delay})});
+  refresh();
+});
+$("clear").addEventListener("click", async () => { await fetch("clear", {method: "POST"}); refresh(); });
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

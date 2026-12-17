@@ -1,0 +1,37 @@
+name: SIA DC-09 testmottak
+version: "1.0.0"
+slug: sia_dc09_testmottak
+description: Testmottak for SIA DC-09 med nettside. Test alarmoverføringen før du kobler til alarmsentralen.
+url: https://github.com/jansog/ha-sia-dc09/tree/main/sia_dc09_testmottak
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: manual
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:shield-check-outline
+panel_title: DC-09 testmottak
+ports:
+  12000/tcp: 12000
+  12000/udp: 12000
+ports_description:
+  12000/tcp: SIA DC-09 over TCP
+  12000/udp: SIA DC-09 over UDP
+options:
+  accounts:
+    - account: "1234"
+      key: ""
+      key_format: ascii
+  supervision_timeout: 300
+  max_skew_future: 20
+  max_skew_past: 40
+schema:
+  accounts:
+    - account: match(^[0-9A-Fa-f]{3,16}$)
+      key: password?
+      key_format: list(ascii|hex)
+  supervision_timeout: int(0,86400)
+  max_skew_future: int(0,3600)
+  max_skew_past: int(0,3600)

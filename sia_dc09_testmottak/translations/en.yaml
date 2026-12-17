@@ -1,0 +1,18 @@
+configuration:
+  accounts:
+    name: Accounts
+    description: >-
+      Account numbers the receiver accepts, with the AES key if the sender encrypts.
+      The key must match the one in the SIA DC-09 integration. Leave the key empty for no encryption.
+  supervision_timeout:
+    name: Line failure after (seconds)
+    description: How long the receiver waits without messages before reporting a line failure. 0 turns it off.
+  max_skew_future:
+    name: Largest clock skew ahead (seconds)
+    description: Messages timestamped further ahead are answered with NAK, as a real receiver does.
+  max_skew_past:
+    name: Largest clock skew behind (seconds)
+    description: Messages timestamped further back are answered with NAK.
+network:
+  12000/tcp: SIA DC-09 over TCP
+  12000/udp: SIA DC-09 over UDP

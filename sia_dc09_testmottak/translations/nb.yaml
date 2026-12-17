@@ -1,0 +1,18 @@
+configuration:
+  accounts:
+    name: Kontoer
+    description: >-
+      Objektnumrene mottaket skal ta imot, med AES-nøkkel hvis senderen krypterer.
+      Nøkkelen må være lik den i SIA DC-09-integrasjonen. La nøkkelen stå tom for ukryptert.
+  supervision_timeout:
+    name: Linjebrudd etter (sekunder)
+    description: Hvor lenge mottaket venter uten meldinger før det melder linjebrudd. 0 slår det av.
+  max_skew_future:
+    name: Største tidsavvik fremover (sekunder)
+    description: Meldinger med tidsstempel lenger frem i tid besvares med NAK, som hos en ekte alarmsentral.
+  max_skew_past:
+    name: Største tidsavvik bakover (sekunder)
+    description: Meldinger med tidsstempel lenger tilbake i tid besvares med NAK.
+network:
+  12000/tcp: SIA DC-09 over TCP
+  12000/udp: SIA DC-09 over UDP
