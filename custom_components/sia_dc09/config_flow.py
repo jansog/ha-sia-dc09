@@ -402,19 +402,29 @@ class SiaDc09OptionsFlow(OptionsFlow):
     async def async_step_zone_select(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         self._load()
         zones = self._options.get(CONF_ZONES, [])
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._edit_index = int(user_input["zone_index"])
-            return await self.async_step_zone_edit()
+            choice = str(user_input.get("zone_index", ""))
+            # Values are "zone_<index>" so no option is ever "0" or empty in the frontend.
+            if choice.startswith("zone_") and choice[5:].isdigit() and int(choice[5:]) < len(zones):
+                self._edit_index = int(choice[5:])
+                return await self.async_step_zone_edit()
+            errors["zone_index"] = "select_zone"
         options = [
             sel.SelectOptionDict(
-                value=str(i), label=f"Sone {int(z[CONF_ZONE])} – {z['entity_id']} ({z.get(CONF_TYPE, 'burglary')})"
+                value=f"zone_{i}",
+                label=f"Sone {int(z[CONF_ZONE])}: {z['entity_id']} ({z.get(CONF_TYPE, 'burglary')})",
             )
             for i, z in enumerate(zones)
         ]
         schema = vol.Schema(
-            {vol.Required("zone_index"): sel.SelectSelector(sel.SelectSelectorConfig(options=options))}
+            {
+                vol.Required("zone_index"): sel.SelectSelector(
+                    sel.SelectSelectorConfig(options=options, mode=sel.SelectSelectorMode.LIST)
+                )
+            }
         )
-        return self.async_show_form(step_id="zone_select", data_schema=schema)
+        return self.async_show_form(step_id="zone_select", data_schema=schema, errors=errors)
 
     async def async_step_zone_edit(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         idx = self._edit_index

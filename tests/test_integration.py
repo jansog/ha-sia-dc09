@@ -199,7 +199,7 @@ async def test_ui_setup_and_events(hass, protocol):
 
     # Edit then delete a zone through the menu
     result = await _options(hass, entry, [
-        ("zone_select", {"zone_index": "1"}),
+        ("zone_select", {"zone_index": "zone_1"}),
     ])
     assert result["step_id"] == "zone_edit"
     result = await hass.config_entries.options.async_configure(

@@ -49,7 +49,7 @@
     "step": {
       "init": {
         "title": "SIA DC-09-innstillinger",
-        "description": "Objektnummer **{account}** → **{host}**\n\nSoner:\n{zones}\n\nEndringer lagres først når du velger «Lagre og lukk».",
+        "description": "Objektnummer **{account}** → **{host}**\n\nSoner som er satt opp:\n{zones}\n\nListen over er bare en oversikt. For å endre eller slette en sone velger du «Endre eller slett sone» under. Endringer lagres først når du velger «Lagre og lukk».",
         "menu_options": {
           "connection": "Tilkobling (server, objektnummer, AES-nøkkel)",
           "timing": "Heartbeat og tidsinnstillinger",
@@ -155,7 +155,8 @@
         "title": "Velg sone",
         "data": {
           "zone_index": "Sone"
-        }
+        },
+        "description": "Velg sonen du vil endre eller slette, og trykk Send."
       }
     },
     "error": {
@@ -168,7 +169,8 @@
       "invalid_sia_code": "SIA-koden må være to bokstaver.",
       "custom_needs_codes": "Typen «Egendefinert» krever SIA-kode for alarm og gjenoppretting og en Contact ID-kode.",
       "duplicate_entity": "Denne sensoren er allerede en sone.",
-      "duplicate_zone": "Sonenummeret er allerede i bruk."
+      "duplicate_zone": "Sonenummeret er allerede i bruk.",
+      "select_zone": "Velg en sone i listen."
     }
   },
   "selector": {
