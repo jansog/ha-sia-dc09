@@ -89,3 +89,34 @@ async def test_user_number_and_warning(hass, caplog):
     assert st.attributes["changed_by"] is None and st.attributes["user_number"] == 0
     await hass.config_entries.async_unload(entry.entry_id)
     srv.close()
+
+
+async def test_no_restore_after_restart(hass):
+    """Ved oppstart går sensorer fra unavailable til vanlig tilstand: ingen BJ/FJ uten at BT/FT er sendt."""
+    frames = []
+    srv, port = await _receiver(frames, parse_key(KEY))
+    hass.states.async_set("binary_sensor.door", "unavailable")
+    hass.states.async_set("binary_sensor.smoke", "unavailable")
+    result = await _create_via_ui(hass, port, "SIA-DCS")
+    entry = result["result"]
+    await _settle(hass)
+    await _options(hass, entry, [
+        ("panel", {"partition": 1, "users": "", "report_startup": False, "report_unavailable": True}),
+        ("zone_add", {"entity_id": "binary_sensor.door", "zone": 1, "type": "entry_exit", "invert": False}),
+        ("zone_add", {"entity_id": "binary_sensor.smoke", "zone": 6, "type": "fire", "invert": False}),
+        ("save", None),
+    ])
+    await _settle(hass)
+    frames.clear()
+    # Oppstart: sensorene får sin vanlige tilstand. Ingenting skal sendes.
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("binary_sensor.smoke", "off")
+    # Ekte feil og gjenoppretting sendes fortsatt, og bare én gang.
+    hass.states.async_set("binary_sensor.door", "unavailable")
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("binary_sensor.door", "off", {"x": 1})
+    await hass.async_block_till_done()
+    await _settle(hass, frames, 2)
+    assert [f.data for f in frames if f.msg_id != "NULL"] == ["#1234|Nri1/BT001", "#1234|Nri1/BJ001"]
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()

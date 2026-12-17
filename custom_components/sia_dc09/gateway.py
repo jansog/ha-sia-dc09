@@ -91,6 +91,8 @@ class SiaGateway:
         self._store: Store = Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}.{entry_id}")
         self._queue: list[dict] = []
         self._seq = 0
+        # Zones a trouble (unavailable) has been reported for; only these get a restore.
+        self._trouble: set[int] = set()
         self._wake = asyncio.Event()
         self._task: asyncio.Task | None = None
         self._unsubs: list = []
@@ -116,6 +118,7 @@ class SiaGateway:
         data = await self._store.async_load() or {}
         self._seq = int(data.get("seq", 0))
         self._queue = list(data.get("queue", []))
+        self._trouble = {int(z) for z in data.get("trouble", [])}
         if self._queue:
             _LOGGER.warning("Resending %d queued alarm event(s) from storage", len(self._queue))
 
@@ -198,7 +201,10 @@ class SiaGateway:
         return self._seq
 
     async def _save(self) -> None:
-        await self._store.async_save({"seq": self._seq, "queue": self._queue})
+        await self._store.async_save(self._data())
+
+    def _data(self) -> dict:
+        return {"seq": self._seq, "queue": self._queue, "trouble": sorted(self._trouble)}
 
     @property
     def queue_length(self) -> int:
@@ -279,7 +285,7 @@ class SiaGateway:
     async def _send_null(self) -> None:
         seq = self._next_seq()
         self._store.async_delay_save(
-            lambda: {"seq": self._seq, "queue": self._queue}, 30
+            self._data, 30
         )
         result = await self.tx.send("NULL", seq, "", attempts=1)
         now = time.monotonic()
@@ -445,12 +451,15 @@ class SiaGateway:
         num = zone[CONF_ZONE]
         alarm, restore, cid, trouble, trouble_r, cid_t = self._codes(zone)
 
-        if self.report_unavailable:
-            if n == STATE_UNAVAILABLE:
+        if n == STATE_UNAVAILABLE:
+            if self.report_unavailable and num not in self._trouble:
+                self._trouble.add(num)
                 self.queue_event(trouble, cid_t, 1, zone=num, description=f"Feil/utilgjengelig sone {num}")
-                return
-            if o == STATE_UNAVAILABLE:
-                self.queue_event(trouble_r, cid_t, 3, zone=num, description=f"Feil gjenopprettet sone {num}")
+            return
+        if o == STATE_UNAVAILABLE and num in self._trouble:
+            # Only restore a trouble that was actually reported (not after every restart).
+            self._trouble.discard(num)
+            self.queue_event(trouble_r, cid_t, 3, zone=num, description=f"Feil gjenopprettet sone {num}")
 
         if zone[CONF_TYPE] in PANEL_BURGLARY_TYPES:
             return  # burglary is reported via the alarm panel (entry delay etc.)
