@@ -105,6 +105,10 @@ class SiaGateway:
         self.last_error: str | None = None
         self.last_event: str | None = None
         self.last_event_time: datetime | None = None
+        # Who the alarm panel said changed the state, and the number sent.
+        self.last_changed_by: str | None = None
+        self.last_user: int | None = None
+        self._warned_users: set[str] = set()
         self.active_path: str | None = None
 
     # ------------------------------------------------------------------ lifecycle
@@ -330,12 +334,32 @@ class SiaGateway:
     # ------------------------------------------------------------------ tracking
     def _user_number(self, state: State) -> int:
         changed_by = state.attributes.get("changed_by")
-        if changed_by is None:
-            return 0
-        name = str(changed_by).strip()
-        if name.lower() in self.users:
-            return self.users[name.lower()]
-        return int(name) if name.isdigit() and int(name) <= 999 else 0
+        name = str(changed_by).strip() if changed_by is not None else ""
+        self.last_changed_by = name or None
+        if not name:
+            number = 0
+            if "" not in self._warned_users:
+                self._warned_users.add("")
+                _LOGGER.warning(
+                    "Alarmpanelet %s oppga ingen bruker (changed_by er tom), så brukernummer 0 sendes. "
+                    "I Alarmo oppgis bruker bare når noen slår inn en kode: slå på kode for til- og frakobling",
+                    self.panel,
+                )
+        elif name.lower() in self.users:
+            number = self.users[name.lower()]
+        elif name.isdigit() and int(name) <= 999:
+            number = int(name)
+        else:
+            number = 0
+            if name.lower() not in self._warned_users:
+                self._warned_users.add(name.lower())
+                _LOGGER.warning(
+                    "Ukjent bruker %r fra alarmpanelet, så brukernummer 0 sendes. Legg inn %s=<nummer> "
+                    "under Konfigurer → Alarmpanel og brukere. Kjente navn: %s",
+                    name, name, ", ".join(sorted(self.users)) or "ingen",
+                )
+        self.last_user = number
+        return number
 
     def _triggered_zones(self, state: State) -> list[int]:
         zones: list[int] = []
@@ -370,7 +394,7 @@ class SiaGateway:
                 self.queue_event(restore, cid, 3, zone=zone, description=f"Innbrudd gjenopprettet sone {zone}")
             self._alarmed_zones = []
             if n == "disarmed":
-                self.queue_event(*EV_CANCEL, zone=user, description=f"Alarm avbrutt av {name}")
+                self.queue_event(*EV_CANCEL, zone=user, description=f"Alarm avbrutt av {name} (bruker {user})")
 
         if n == "triggered":
             self._alarmed_zones = self._triggered_zones(new)
@@ -378,11 +402,11 @@ class SiaGateway:
                 alarm, _, cid = self._burglary_codes(zone)
                 self.queue_event(alarm, cid, 1, zone=zone, description=f"Innbruddsalarm sone {zone}")
         elif n == "disarmed" and o in ARMED_STATES | {"triggered", "pending"}:
-            self.queue_event(*EV_DISARM, zone=user, description=f"Frakoblet av {name}")
+            self.queue_event(*EV_DISARM, zone=user, description=f"Frakoblet av {name} (bruker {user})")
         elif n in ARMED_STATES and o not in ("triggered", "pending"):
             # From disarmed/arming, or a change between armed modes.
             ev = EV_ARM_STAY if n in STAY_STATES else EV_ARM_AWAY
-            self.queue_event(*ev, zone=user, description=f"Tilkoblet ({n}) av {name}")
+            self.queue_event(*ev, zone=user, description=f"Tilkoblet ({n}) av {name} (bruker {user})")
 
     def _burglary_codes(self, num: int) -> tuple[str, str, int]:
         """SIA alarm/restore and Contact ID code for a burglary zone number."""

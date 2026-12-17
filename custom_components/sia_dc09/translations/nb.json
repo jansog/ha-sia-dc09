@@ -222,7 +222,18 @@
         "name": "Hendelser i kø"
       },
       "last_event": {
-        "name": "Siste hendelse"
+        "name": "Siste hendelse",
+        "state_attributes": {
+          "time": {
+            "name": "Tidspunkt"
+          },
+          "changed_by": {
+            "name": "Bruker fra alarmpanelet"
+          },
+          "user_number": {
+            "name": "Brukernummer sendt"
+          }
+        }
       },
       "last_ack": {
         "name": "Siste kvittering"

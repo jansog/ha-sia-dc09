@@ -19,7 +19,7 @@ Begynn med sensoren **Siste feil**. Feilmeldingene er på engelsk og starter med
 | `NAK - receiver rejected timestamp` | Klokken i Home Assistant går feil | Slå på NTP i vertssystemet og start på nytt |
 | `DUH - receiver does not understand` | Feil meldingsformat, objektnummer, prefiks eller kryptering | Sjekk alle feltene under Tilkobling med sentralen |
 | Forbindelse er av, men køen er 0 | Bare heartbeat feiler | Samme tiltak som over. Ingen alarmhendelser venter |
-| Til- og frakobling sendes med bruker 0 | Brukernavnet er ukjent | Sjekk at navnet under Alarmpanel og brukere er likt Alarmo |
+| Til- og frakobling sendes med bruker 0 | Navnet fra Alarmo står ikke i brukerlisten, eller Alarmo oppgir ingen bruker fordi det ble koblet til eller fra uten kode | Se attributtet **Bruker fra alarmpanelet** på entiteten **Siste hendelse** og advarselen i loggen. Legg inn akkurat det navnet under **Alarmpanel og brukere**, for eksempel `Jan=1`. Er feltet tomt, slå på kode for til- og frakobling i Alarmo |
 | Innbrudd sendes med sone 0 | Sensoren er ikke lagt til som sone | Legg den til som innbruddssone |
 | Døgnsone sender ingenting | Feil type, eller invertering står feil | Sjekk sonetypen og Inverter |
 

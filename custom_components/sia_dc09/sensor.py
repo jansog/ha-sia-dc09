@@ -39,7 +39,9 @@ SENSORS = (
         icon="mdi:alarm-light-outline",
         value=lambda gw: gw.last_event,
         attrs=lambda gw: {
-            "time": gw.last_event_time.isoformat() if gw.last_event_time else None
+            "time": gw.last_event_time.isoformat() if gw.last_event_time else None,
+            "changed_by": gw.last_changed_by,
+            "user_number": gw.last_user,
         },
     ),
     SiaSensorDescription(

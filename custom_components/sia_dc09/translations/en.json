@@ -222,7 +222,18 @@
         "name": "Queued events"
       },
       "last_event": {
-        "name": "Last event"
+        "name": "Last event",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          },
+          "changed_by": {
+            "name": "User from alarm panel"
+          },
+          "user_number": {
+            "name": "User number sent"
+          }
+        }
       },
       "last_ack": {
         "name": "Last acknowledgement"

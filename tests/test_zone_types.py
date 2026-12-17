@@ -60,3 +60,32 @@ async def test_integra_codes(hass):
     ], events
     await hass.config_entries.async_unload(entry.entry_id)
     srv.close()
+
+
+async def test_user_number_and_warning(hass, caplog):
+    frames = []
+    srv, port = await _receiver(frames, parse_key(KEY))
+    hass.states.async_set("alarm_control_panel.alarmo", "disarmed")
+    result = await _create_via_ui(hass, port, "SIA-DCS")
+    entry = result["result"]
+    await _settle(hass)
+    await _options(hass, entry, [
+        ("panel", {"alarm_panel": "alarm_control_panel.alarmo", "partition": 1,
+                   "users": "Jan=1", "report_startup": False, "report_unavailable": False}),
+        ("save", None),
+    ])
+    await _settle(hass)
+    frames.clear()
+    hass.states.async_set("alarm_control_panel.alarmo", "armed_away", {"changed_by": "jan"})
+    hass.states.async_set("alarm_control_panel.alarmo", "disarmed", {"changed_by": "Kari"})
+    hass.states.async_set("alarm_control_panel.alarmo", "armed_home", {})
+    await hass.async_block_till_done()
+    await _settle(hass, frames, 3)
+    assert [f.data for f in frames if f.msg_id != "NULL"] == [
+        "#1234|Nri1/CL001", "#1234|Nri1/OP000", "#1234|Nri1/NL000"]
+    assert "Ukjent bruker 'Kari'" in caplog.text
+    assert "oppga ingen bruker" in caplog.text
+    st = [s for s in hass.states.async_all("sensor") if "changed_by" in s.attributes][0]
+    assert st.attributes["changed_by"] is None and st.attributes["user_number"] == 0
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()

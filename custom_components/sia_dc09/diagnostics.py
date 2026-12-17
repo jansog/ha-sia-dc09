@@ -22,6 +22,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
             "last_ack": gw.last_ack.isoformat() if gw.last_ack else None,
             "last_error": gw.last_error,
             "last_event": gw.last_event,
+            "last_changed_by": gw.last_changed_by,
+            "last_user_number": gw.last_user,
+            "known_users": sorted(gw.users),
             "queue": list(gw._queue),  # noqa: SLF001
         }
     return {
