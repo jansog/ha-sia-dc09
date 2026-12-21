@@ -88,3 +88,24 @@ async def test_zone_select_rejects_bad_value(hass):
     import voluptuous as vol
     with pytest.raises(Exception):
         await hass.config_entries.options.async_configure(r["flow_id"], {"zone_index": "0"})
+
+
+async def test_zone_labels_readable(hass):
+    from tests.test_integration import KEY, _create_via_ui, _receiver, _settle
+    from sia_dc09.protocol import parse_key
+    frames = []
+    srv, port = await _receiver(frames, parse_key(KEY))
+    hass.states.async_set("binary_sensor.door", "off", {"friendly_name": "Inngangsdør"})
+    result = await _create_via_ui(hass, port, "SIA-DCS")
+    entry = result["result"]
+    await _settle(hass)
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "zone_add"})
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"entity_id": "binary_sensor.door", "zone": 1, "type": "entry_exit", "invert": False})
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"next_step_id": "zone_select"})
+    opts = r["data_schema"].schema["zone_index"].config["options"]
+    assert opts[0]["label"].startswith("Sone 1: Inngangsdør – ")
+    assert "entry_exit" not in opts[0]["label"]
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()

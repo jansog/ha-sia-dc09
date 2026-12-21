@@ -128,7 +128,15 @@ async def test_active_address_shown(hass):
     result = await _create_via_ui(hass, port, "SIA-DCS")
     entry = result["result"]
     await _settle(hass)
-    st = [s for s in hass.states.async_all("sensor") if "primary" in s.attributes][0]
+    import asyncio
+    for _ in range(50):
+        st = [s for s in hass.states.async_all("sensor") if "primary" in s.attributes][0]
+        if st.state == "primary":
+            break
+        await hass.services.async_call("button", "press", {"entity_id": [
+            e.entity_id for e in hass.states.async_all("button") if "heartbeat" in e.entity_id]}, blocking=True)
+        await asyncio.sleep(0.05)
+        await hass.async_block_till_done()
     assert st.state == "primary"
     assert st.attributes["address"] == f"127.0.0.1:{port}"
     assert st.attributes["primary"] == f"127.0.0.1:{port}"

@@ -13,6 +13,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
     CONF_ACCOUNT,
@@ -225,9 +226,8 @@ class SiaDc09OptionsFlow(OptionsFlow):
             menu.append("zone_select")
         menu.append("save")
         zones = self._cur[CONF_ZONES]
-        summary = "\n".join(
-            f"- Sone {z[CONF_ZONE]}: {z['entity_id']} ({z[CONF_TYPE]})" for z in zones
-        ) or "-"
+        labels = await self._zone_labels(zones)
+        summary = "\n".join(f"- {label}" for label in labels) or "-"
         return self.async_show_menu(
             step_id="init",
             menu_options=menu,
@@ -237,6 +237,25 @@ class SiaDc09OptionsFlow(OptionsFlow):
                 "zones": summary,
             },
         )
+
+    async def _zone_labels(self, zones: list[dict]) -> list[str]:
+        """Readable zone labels: 'Sone 1: Inngangsdør – Innbrudd – inngang/utgang'."""
+        try:
+            tr = await async_get_translations(
+                self.hass, self.hass.config.language, "selector", [DOMAIN]
+            )
+        except Exception:  # noqa: BLE001 - labels are cosmetic
+            tr = {}
+        labels = []
+        for z in zones:
+            ztype = z.get(CONF_TYPE, "burglary")
+            type_name = tr.get(
+                f"component.{DOMAIN}.selector.zone_type.options.{ztype}", ztype
+            )
+            state = self.hass.states.get(z["entity_id"])
+            name = state.name if state else z["entity_id"]
+            labels.append(f"Sone {int(z[CONF_ZONE])}: {name} – {type_name}")
+        return labels
 
     async def async_step_save(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if self._data != dict(self.config_entry.data):
@@ -410,12 +429,10 @@ class SiaDc09OptionsFlow(OptionsFlow):
                 self._edit_index = int(choice[5:])
                 return await self.async_step_zone_edit()
             errors["zone_index"] = "select_zone"
+        labels = await self._zone_labels(zones)
         options = [
-            sel.SelectOptionDict(
-                value=f"zone_{i}",
-                label=f"Sone {int(z[CONF_ZONE])}: {z['entity_id']} ({z.get(CONF_TYPE, 'burglary')})",
-            )
-            for i, z in enumerate(zones)
+            sel.SelectOptionDict(value=f"zone_{i}", label=label)
+            for i, label in enumerate(labels)
         ]
         schema = vol.Schema(
             {

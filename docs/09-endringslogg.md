@@ -2,6 +2,7 @@
 
 | Versjon | Dato | Endringer |
 | --- | --- | --- |
+| 1.2.4 | 21.12.2026 | Sonelisten i Konfigurer-menyen og under «Endre eller slett sone» viser navnet på sensoren og sonetypen med vanlig tekst, for eksempel «Sone 1: Inngangsdør – Innbrudd – inngang/utgang (forsinket)». 1 ny test |
 | 1.2.3 | 21.12.2026 | «Aktiv mottaker» viser adressen som svarte, og adressene til primær- og reservemottaker. «Siste kvittering» viser adressen som kvitterte. Loggen viser mottakerne ved oppstart. 1 ny test |
 | 1.2.2 | 17.12.2026 | Retting: ved omstart av Home Assistant sendes ikke lenger «feil borte» (BJ/FJ/UJ) for alle soner. Gjenoppretting sendes bare for soner der en feil faktisk er meldt, og det huskes over omstart. 1 ny test |
 | 1.2.1 | 17.12.2026 | Feilsøking av brukernummer: advarsel i loggen når Alarmo oppgir et ukjent navn eller ingen bruker. Entiteten «Siste hendelse» viser navnet fra alarmpanelet og brukernummeret som ble sendt, og hendelsesteksten viser brukernummeret. Diagnostikken viser kjente brukere. 1 ny test |
