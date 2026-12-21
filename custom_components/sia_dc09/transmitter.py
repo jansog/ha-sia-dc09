@@ -30,6 +30,7 @@ class SendResult:
     permanent: bool = False
     error: str | None = None
     path: str | None = None
+    address: str | None = None
 
 
 class _UdpProtocol(asyncio.DatagramProtocol):
@@ -149,7 +150,7 @@ class DC09Transmitter:
                     if resp.msg_id == "ACK":
                         problem = self._check_ack(resp, seq)
                         if problem is None:
-                            return SendResult(ok=True, path=ep.name)
+                            return SendResult(ok=True, path=ep.name, address=f"{ep.host}:{ep.port}")
                         last_error = f"{ep.name}: ACK rejected - {problem}"
                     elif resp.msg_id == "NAK":
                         last_error = (

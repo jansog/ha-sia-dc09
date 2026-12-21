@@ -120,3 +120,17 @@ async def test_no_restore_after_restart(hass):
     assert [f.data for f in frames if f.msg_id != "NULL"] == ["#1234|Nri1/BT001", "#1234|Nri1/BJ001"]
     await hass.config_entries.async_unload(entry.entry_id)
     srv.close()
+
+
+async def test_active_address_shown(hass):
+    frames = []
+    srv, port = await _receiver(frames, parse_key(KEY))
+    result = await _create_via_ui(hass, port, "SIA-DCS")
+    entry = result["result"]
+    await _settle(hass)
+    st = [s for s in hass.states.async_all("sensor") if "primary" in s.attributes][0]
+    assert st.state == "primary"
+    assert st.attributes["address"] == f"127.0.0.1:{port}"
+    assert st.attributes["primary"] == f"127.0.0.1:{port}"
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()

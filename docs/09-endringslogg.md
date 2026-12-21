@@ -2,6 +2,7 @@
 
 | Versjon | Dato | Endringer |
 | --- | --- | --- |
+| 1.2.3 | 21.12.2026 | «Aktiv mottaker» viser adressen som svarte, og adressene til primær- og reservemottaker. «Siste kvittering» viser adressen som kvitterte. Loggen viser mottakerne ved oppstart. 1 ny test |
 | 1.2.2 | 17.12.2026 | Retting: ved omstart av Home Assistant sendes ikke lenger «feil borte» (BJ/FJ/UJ) for alle soner. Gjenoppretting sendes bare for soner der en feil faktisk er meldt, og det huskes over omstart. 1 ny test |
 | 1.2.1 | 17.12.2026 | Feilsøking av brukernummer: advarsel i loggen når Alarmo oppgir et ukjent navn eller ingen bruker. Entiteten «Siste hendelse» viser navnet fra alarmpanelet og brukernummeret som ble sendt, og hendelsesteksten viser brukernummeret. Diagnostikken viser kjente brukere. 1 ny test |
 | 1.2.0 | 17.12.2026 | Sonetyper som i SATEL INTEGRA: innbrudd inngang/utgang (134), innvendig (132), skallsikring (131), dag/natt (135) og 24 t (133), brann røyk (111) og varme (114), panikk hørbar (123) og stille (122). Innbrudd via panelet bruker nå koden for sonetypen, og egen Contact ID-kode på en innbruddssone blir brukt. Panikk sender nå 123 i stedet for 120. 1 ny test |

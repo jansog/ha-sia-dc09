@@ -19,6 +19,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         status = {
             "connected": gw.connected,
             "active_path": gw.active_path,
+            "active_address": gw.active_address,
             "last_ack": gw.last_ack.isoformat() if gw.last_ack else None,
             "last_error": gw.last_error,
             "last_event": gw.last_event,

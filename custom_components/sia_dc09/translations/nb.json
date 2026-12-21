@@ -236,13 +236,32 @@
         }
       },
       "last_ack": {
-        "name": "Siste kvittering"
+        "name": "Siste kvittering",
+        "state_attributes": {
+          "address": {
+            "name": "Adresse som svarte"
+          }
+        }
       },
       "active_path": {
         "name": "Aktiv mottaker",
         "state": {
           "primary": "Primær",
           "backup": "Reserve"
+        },
+        "state_attributes": {
+          "address": {
+            "name": "Adresse som svarte"
+          },
+          "primary": {
+            "name": "Primærmottaker"
+          },
+          "backup": {
+            "name": "Reservemottaker"
+          },
+          "transport": {
+            "name": "Transport"
+          }
         }
       },
       "last_error": {

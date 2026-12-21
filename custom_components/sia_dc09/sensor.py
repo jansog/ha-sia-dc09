@@ -48,6 +48,7 @@ SENSORS = (
         key="last_ack",
         device_class=SensorDeviceClass.TIMESTAMP,
         value=lambda gw: gw.last_ack,
+        attrs=lambda gw: {"address": gw.active_address},
     ),
     SiaSensorDescription(
         key="active_path",
@@ -56,6 +57,12 @@ SENSORS = (
         options=["primary", "backup"],
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda gw: gw.active_path,
+        attrs=lambda gw: {
+            "address": gw.active_address,
+            "primary": next((f"{e.host}:{e.port}" for e in gw.tx.endpoints if e.name == "primary"), None),
+            "backup": next((f"{e.host}:{e.port}" for e in gw.tx.endpoints if e.name == "backup"), None),
+            "transport": gw.transport.upper(),
+        },
     ),
     SiaSensorDescription(
         key="last_error",

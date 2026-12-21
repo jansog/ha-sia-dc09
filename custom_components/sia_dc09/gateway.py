@@ -112,9 +112,15 @@ class SiaGateway:
         self.last_user: int | None = None
         self._warned_users: set[str] = set()
         self.active_path: str | None = None
+        self.active_address: str | None = None
 
     # ------------------------------------------------------------------ lifecycle
     async def async_start(self) -> None:
+        _LOGGER.info(
+            "Sender til mottaker %s over %s, objektnummer %s",
+            ", ".join(f"{ep.name} {ep.host}:{ep.port}" for ep in self.tx.endpoints),
+            self.transport.upper(), self.account,
+        )
         data = await self._store.async_load() or {}
         self._seq = int(data.get("seq", 0))
         self._queue = list(data.get("queue", []))
@@ -303,13 +309,14 @@ class SiaGateway:
         self.last_ack = dt_util.utcnow()
         self.last_error = None
         self.active_path = result.path
+        self.active_address = result.address
         if desc:
             self.last_event = desc
             self.last_event_time = self.last_ack
         if self.supervision > 0:
             self._next_null = time.monotonic() + self.supervision
         if was_down:
-            _LOGGER.warning("Connection to ARC restored via %s", result.path)
+            _LOGGER.warning("Connection to ARC restored via %s (%s)", result.path, result.address)
             persistent_notification.async_dismiss(self.hass, NOTIFY_ID)
         self._notify()
 

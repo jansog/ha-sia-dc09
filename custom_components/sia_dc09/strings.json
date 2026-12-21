@@ -236,13 +236,32 @@
         }
       },
       "last_ack": {
-        "name": "Last acknowledgement"
+        "name": "Last acknowledgement",
+        "state_attributes": {
+          "address": {
+            "name": "Address that answered"
+          }
+        }
       },
       "active_path": {
         "name": "Active receiver",
         "state": {
           "primary": "Primary",
           "backup": "Backup"
+        },
+        "state_attributes": {
+          "address": {
+            "name": "Address that answered"
+          },
+          "primary": {
+            "name": "Primary receiver"
+          },
+          "backup": {
+            "name": "Backup receiver"
+          },
+          "transport": {
+            "name": "Transport"
+          }
         }
       },
       "last_error": {
