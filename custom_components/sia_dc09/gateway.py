@@ -13,6 +13,7 @@ from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_time_interval,
 )
@@ -43,12 +44,17 @@ from .const import (
     EV_DISARM,
     EV_STARTUP,
     EV_TEST,
+    EV_WALK_END,
+    EV_WALK_START,
+    FIRE_TYPES,
+    PANIC_TYPES,
     PROTO_SIA,
     SIGNAL_UPDATE,
     STAY_STATES,
     STORAGE_KEY,
     STORAGE_VERSION,
     PANEL_BURGLARY_TYPES,
+    WALK_MAX_MINUTES,
     ZONE_TYPES,
 )
 from .protocol import adm_cid_data, sia_dcs_data
@@ -114,6 +120,13 @@ class SiaGateway:
         self.active_path: str | None = None
         self.active_address: str | None = None
 
+        # Walk test (gangtest): zones report test codes instead of alarms.
+        self.walk_active: bool = False
+        self.walk_until: datetime | None = None
+        self.walk_zones: set[int] = set()
+        self.walk_results: dict[int, str] = {}
+        self._walk_unsub = None
+
     # ------------------------------------------------------------------ lifecycle
     async def async_start(self) -> None:
         _LOGGER.info(
@@ -152,6 +165,8 @@ class SiaGateway:
             self.queue_event(*EV_STARTUP, zone=0, description="Home Assistant startet")
 
     async def async_stop(self, *_: Any) -> None:
+        if self.walk_active:
+            self.async_walk_stop("Home Assistant stoppet")
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
@@ -398,6 +413,8 @@ class SiaGateway:
         o, n = old.state, new.state
         if o == n or STATE_UNAVAILABLE in (o, n) or STATE_UNKNOWN in (o, n):
             return
+        if self.walk_active and n != "disarmed":
+            self.async_walk_stop("anlegget ble tilkoblet")
         user = self._user_number(new)
         name = new.attributes.get("changed_by") or "ukjent"
 
@@ -468,6 +485,11 @@ class SiaGateway:
             self._trouble.discard(num)
             self.queue_event(trouble_r, cid_t, 3, zone=num, description=f"Feil gjenopprettet sone {num}")
 
+        if self.walk_active and num in self.walk_zones:
+            if self._is_active(zone, n) and not self._is_active(zone, o):
+                self._walk_zone_tripped(zone)
+            return  # no alarm or restore while the zone is under test
+
         if zone[CONF_TYPE] in PANEL_BURGLARY_TYPES:
             return  # burglary is reported via the alarm panel (entry delay etc.)
         was, now = self._is_active(zone, o), self._is_active(zone, n)
@@ -479,3 +501,104 @@ class SiaGateway:
     @callback
     def _periodic_test(self, _now: datetime) -> None:
         self.queue_event(*EV_TEST, zone=0, description="Periodisk testrapport")
+
+    # ------------------------------------------------------------------ walk test
+    def async_walk_start(self, minutes: int, zones: list[int] | None = None) -> None:
+        """Start a walk test, like SATEL INTEGRA "zone test".
+
+        Selected zones send test codes (BX/FX/TX, CID 611-615) instead of alarms,
+        so the ARC can see each zone without an alarm being raised. Only allowed
+        while the alarm panel is disarmed; arming ends the test.
+        """
+        if not 1 <= minutes <= WALK_MAX_MINUTES:
+            raise ValueError(f"Varighet må være 1–{WALK_MAX_MINUTES} minutter")
+        if self.panel:
+            st = self.hass.states.get(self.panel)
+            if st is not None and st.state not in ("disarmed", STATE_UNAVAILABLE, STATE_UNKNOWN):
+                raise ValueError("Gangtest kan bare startes når alarmen er frakoblet")
+        known = {int(z[CONF_ZONE]) for z in self.zones}
+        if not known:
+            raise ValueError("Ingen soner er satt opp")
+        selected = {int(z) for z in zones} if zones else set(known)
+        unknown = selected - known
+        if unknown:
+            raise ValueError(f"Ukjente soner: {', '.join(map(str, sorted(unknown)))}")
+        if self._walk_unsub:
+            self._walk_unsub()
+        self.walk_active = True
+        self.walk_zones = selected
+        self.walk_results = {}
+        self.walk_until = dt_util.utcnow() + timedelta(minutes=minutes)
+        self._walk_unsub = async_call_later(self.hass, minutes * 60, self._walk_timeout)
+        persistent_notification.async_dismiss(self.hass, self._walk_notify_id)
+        self.queue_event(
+            *EV_WALK_START, zone=0,
+            description=f"Gangtest startet, {minutes} min, soner {self._fmt(selected)}",
+        )
+
+    @callback
+    def async_walk_stop(self, reason: str = "stoppet") -> None:
+        if not self.walk_active:
+            return
+        if self._walk_unsub:
+            self._walk_unsub()
+            self._walk_unsub = None
+        self.walk_active = False
+        self.walk_until = None
+        tested = set(self.walk_results)
+        missing = self.walk_zones - tested
+        self.queue_event(
+            *EV_WALK_END, zone=0,
+            description=f"Gangtest avsluttet ({reason}), testet {len(tested)} av {len(self.walk_zones)}",
+        )
+        lines = [f"Gangtesten ble avsluttet: {reason}.", ""]
+        for z in sorted(self.walk_zones):
+            name = self._zone_name(z)
+            lines.append(f"- Sone {z} {name}: {'OK' if z in tested else 'IKKE TESTET'}")
+        persistent_notification.async_create(
+            self.hass, "\n".join(lines),
+            title=f"Gangtest: {len(tested)} av {len(self.walk_zones)} soner testet",
+            notification_id=self._walk_notify_id,
+        )
+        if missing:
+            _LOGGER.warning("Gangtest: soner ikke testet: %s", self._fmt(missing))
+
+    @callback
+    def _walk_timeout(self, _now: datetime) -> None:
+        self._walk_unsub = None
+        self.async_walk_stop("tiden er ute")
+
+    def _walk_zone_tripped(self, zone: dict) -> None:
+        num = int(zone[CONF_ZONE])
+        if num in self.walk_results:
+            return  # each zone is reported once per test
+        self.walk_results[num] = dt_util.now().isoformat(timespec="seconds")
+        sia, cid = self._walk_codes(zone[CONF_TYPE])
+        self.queue_event(sia, cid, 1, zone=num, description=f"Gangtest sone {num} {self._zone_name(num)}")
+
+    @staticmethod
+    def _walk_codes(ztype: str) -> tuple[str, int]:
+        if ztype in PANEL_BURGLARY_TYPES or ztype == "burglary_24h":
+            return "BX", 613  # burglary test / intrusion zone walk tested
+        if ztype in FIRE_TYPES:
+            return "FX", 614  # fire test / fire zone walk tested
+        if ztype == "gas":
+            return "GX", 611
+        if ztype in PANIC_TYPES:
+            return "TX", 615  # panic zone walk tested
+        return "TX", 611  # point tested OK
+
+    def _zone_name(self, num: int) -> str:
+        for z in self.zones:
+            if int(z[CONF_ZONE]) == num:
+                st = self.hass.states.get(z["entity_id"])
+                return st.name if st else z["entity_id"]
+        return ""
+
+    @staticmethod
+    def _fmt(zones: set[int]) -> str:
+        return ", ".join(str(z) for z in sorted(zones)) or "-"
+
+    @property
+    def _walk_notify_id(self) -> str:
+        return f"sia_dc09_walk_{self.entry_id}"

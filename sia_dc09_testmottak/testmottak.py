@@ -52,6 +52,9 @@ SIA_CODES = {
     "UT": "Sonefeil", "UJ": "Sonefeil borte",
     "CL": "Tilkoblet", "NL": "Tilkoblet hjemme", "OP": "Frakoblet", "CG": "Område tilkoblet", "OG": "Område frakoblet",
     "RP": "Testrapport", "RX": "Manuell test", "RR": "Oppstart",
+    "TS": "Gangtest startet", "TE": "Gangtest avsluttet",
+    "BX": "Gangtest innbruddssone", "FX": "Gangtest brannsone", "GX": "Gangtest gassone",
+    "TX": "Gangtest sone",
 }
 CID_CODES = {
     100: "Medisinsk", 110: "Brann", 120: "Panikk/overfall", 121: "Tvang", 122: "Overfall (stille)",
@@ -60,6 +63,9 @@ CID_CODES = {
     301: "Strømbrudd", 302: "Lavt batteri", 305: "Oppstart", 373: "Feil på brannsone",
     380: "Sonefeil", 401: "Til-/frakobling", 406: "Alarm avbrutt", 441: "Tilkoblet hjemme",
     602: "Testrapport", 603: "Testrapport",
+    111: "Brann røyk", 114: "Brann varme", 123: "Panikk (hørbar)", 133: "Innbrudd 24 t", 135: "Innbrudd dag/natt",
+    607: "Gangtest", 611: "Gangtest sone OK", 613: "Gangtest innbruddssone",
+    614: "Gangtest brannsone", 615: "Gangtest panikksone",
 }
 
 

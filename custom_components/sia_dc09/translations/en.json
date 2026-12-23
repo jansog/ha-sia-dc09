@@ -215,6 +215,23 @@
     "binary_sensor": {
       "connection": {
         "name": "Connection"
+      },
+      "walk_test": {
+        "name": "Walk test",
+        "state_attributes": {
+          "ends_at": {
+            "name": "Ends at"
+          },
+          "zones": {
+            "name": "Zones in test"
+          },
+          "tested": {
+            "name": "Tested"
+          },
+          "not_tested": {
+            "name": "Not tested"
+          }
+        }
       }
     },
     "sensor": {
@@ -274,6 +291,12 @@
       },
       "heartbeat": {
         "name": "Send heartbeat now"
+      },
+      "walk_test_start": {
+        "name": "Start walk test"
+      },
+      "walk_test_stop": {
+        "name": "Stop walk test"
       }
     }
   }

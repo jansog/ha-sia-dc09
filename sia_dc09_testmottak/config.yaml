@@ -1,5 +1,5 @@
 name: SIA DC-09 testmottak
-version: "1.0.0"
+version: "1.1.0"
 slug: sia_dc09_testmottak
 description: Testmottak for SIA DC-09 med nettside. Test alarmoverføringen før du kobler til alarmsentralen.
 url: https://github.com/jansog/ha-sia-dc09/tree/main/sia_dc09_testmottak

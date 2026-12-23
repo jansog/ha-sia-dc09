@@ -1,6 +1,6 @@
 # SIA DC-09-gateway – dokumentasjon
 
-Dette er dokumentasjonen for `sia_dc09` versjon 1.2.4. Integrasjonen sender alarmhendelser fra Home Assistant til en ekstern alarmsentral med SIA DC-09 over IP.
+Dette er dokumentasjonen for `sia_dc09` versjon 1.3.0. Integrasjonen sender alarmhendelser fra Home Assistant til en ekstern alarmsentral med SIA DC-09 over IP.
 
 ## Innhold
 
@@ -76,7 +76,7 @@ Integrasjonen er ikke sertifisert, og Home Assistant med Konnected er ikke FG-go
 
 ## Versjon, kildekode og lisens
 
-- **Versjon:** 1.2.4
+- **Versjon:** 1.3.0
 - **Kildekode:** [github.com/jansog/ha-sia-dc09](https://github.com/jansog/ha-sia-dc09)
 - **Feil og ønsker:** [Issues på GitHub](https://github.com/jansog/ha-sia-dc09/issues)
 - **Lisens:** Ikke valgt. Uten lisens har andre ikke lov til å bruke eller endre koden. Legg til en lisensfil, for eksempel MIT, hvis andre skal kunne bruke den.

@@ -34,6 +34,30 @@ Hver alarmsentral får en egen enhet under **Innstillinger → Enheter og tjenes
 | Send testrapport | Knapp | Legger RP / CID 602 i køen |
 | Send heartbeat nå | Knapp (diagnostikk) | Sender NULL så snart køen er tom |
 
+## Gangtest
+
+Gangtesten virker som «Test av soner» i SATEL INTEGRA. Du går rundt og utløser hver sone, og alarmsentralen får en testmelding for hver sone i stedet for en alarm. Alarmo utløses ikke, siden alarmen er frakoblet, så sirenen går ikke.
+
+1. Koble fra alarmen. Gangtest kan ikke startes når alarmen er på.
+2. Trykk **Start gangtest** på enheten for alarmsentralen. Testen varer i 30 minutter. Med tjenesten `sia_dc09.walk_test_start` kan du velge 1–50 minutter og bestemte soner.
+3. Gå forbi hver bevegelsesføler, åpne hver dør og test røykvarslerne med testknappen.
+4. Trykk **Stopp gangtest**, eller vent til tiden er ute. Tilkobling av alarmen avslutter også testen.
+5. Et varsel i Home Assistant viser hvilke soner som ble testet og hvilke som mangler. Det samme står på entiteten **Gangtest**.
+
+| Hendelse | SIA | Contact ID |
+| --- | --- | --- |
+| Gangtest startet | `TS` | `1607` |
+| Innbruddssone testet | `BX` | `1613` |
+| Brannsone testet | `FX` | `1614` |
+| Panikksone testet | `TX` | `1615` |
+| Gassone testet | `GX` | `1611` |
+| Annen sone testet | `TX` | `1611` |
+| Gangtest avsluttet | `TE` | `3607` |
+
+Hver sone meldes én gang per test. Soner som ikke er med i testen, virker som vanlig. Feil på soner (utilgjengelig) meldes som vanlig også under testen.
+
+Røykvarslerne har egen sirene, som piper når du trykker på testknappen. Den kan ikke slås av fra Home Assistant. Gi beskjed til alarmsentralen før du starter, slik at de vet at testmeldingene kommer.
+
 ## Varsler
 
 Når en melding ikke kommer fram, vises varselet **SIA DC-09: forbindelse brutt** i Home Assistant, med årsaken. Hendelsene blir liggende i køen og sendes når forbindelsen er tilbake. Da forsvinner varselet av seg selv.

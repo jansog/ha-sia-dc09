@@ -2,6 +2,7 @@
 
 | Versjon | Dato | Endringer |
 | --- | --- | --- |
+| 1.3.0 | 23.12.2026 | Gangtest som i SATEL INTEGRA: knappene «Start gangtest» og «Stopp gangtest», tjenestene `walk_test_start` og `walk_test_stop` og entiteten «Gangtest». Valgte soner sender testkoder (BX/FX/GX/TX, CID 611–615) i stedet for alarm, med TS/TE (CID 607) ved start og slutt. Bare når alarmen er frakoblet, maks 50 minutter, og tilkobling avslutter testen. Varsel med resultat. Testmottaket kjenner de nye kodene. 3 nye tester |
 | 1.2.4 | 21.12.2026 | Sonelisten i Konfigurer-menyen og under «Endre eller slett sone» viser navnet på sensoren og sonetypen med vanlig tekst, for eksempel «Sone 1: Inngangsdør – Innbrudd – inngang/utgang (forsinket)». 1 ny test |
 | 1.2.3 | 21.12.2026 | «Aktiv mottaker» viser adressen som svarte, og adressene til primær- og reservemottaker. «Siste kvittering» viser adressen som kvitterte. Loggen viser mottakerne ved oppstart. 1 ny test |
 | 1.2.2 | 17.12.2026 | Retting: ved omstart av Home Assistant sendes ikke lenger «feil borte» (BJ/FJ/UJ) for alle soner. Gjenoppretting sendes bare for soner der en feil faktisk er meldt, og det huskes over omstart. 1 ny test |

@@ -60,3 +60,41 @@ send_test:
       selector:
         config_entry:
           integration: sia_dc09
+walk_test_start:
+  name: Start gangtest
+  description: >-
+    Starter gangtest som i SATEL INTEGRA. Valgte soner sender testkoder (SIA BX/FX/TX,
+    CID 611–615) i stedet for alarm, og alarmsentralen får TS / CID 1607 ved start og
+    TE / CID 3607 ved slutt. Alarmen må være frakoblet. Tilkobling avslutter testen.
+  fields:
+    duration:
+      name: Varighet
+      description: Minutter, 1–50.
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 50
+          unit_of_measurement: min
+    zones:
+      name: Soner
+      description: Sonenumre som skal testes. Tomt betyr alle soner.
+      example: "[1, 3, 4]"
+      selector:
+        object:
+    config_entry_id:
+      name: Alarmsentral
+      description: Bare nødvendig hvis flere alarmsentraler er satt opp.
+      selector:
+        config_entry:
+          integration: sia_dc09
+walk_test_stop:
+  name: Stopp gangtest
+  description: Avslutter gangtesten og sender TE / CID 3607 til alarmsentralen.
+  fields:
+    config_entry_id:
+      name: Alarmsentral
+      description: Bare nødvendig hvis flere alarmsentraler er satt opp.
+      selector:
+        config_entry:
+          integration: sia_dc09

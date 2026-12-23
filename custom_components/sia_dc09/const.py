@@ -70,6 +70,13 @@ EV_DISARM = ("OP", 401, 1)
 EV_CANCEL = ("BC", 406, 1)
 EV_TEST = ("RP", 602, 1)
 EV_STARTUP = ("RR", 305, 1)
+# Walk test (gangtest), as SATEL INTEGRA "zone test": TS/TE and Contact ID 607 start/end.
+EV_WALK_START = ("TS", 607, 1)
+EV_WALK_END = ("TE", 607, 3)
+WALK_DEFAULT_MINUTES = 30
+WALK_MAX_MINUTES = 50  # INTEGRA allows up to 50 minutes
+FIRE_TYPES = {"fire", "fire_smoke", "fire_heat"}
+PANIC_TYPES = {"panic", "panic_silent"}
 
 ARMED_STATES = {
     "armed_away",

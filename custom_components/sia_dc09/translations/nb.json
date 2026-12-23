@@ -215,6 +215,23 @@
     "binary_sensor": {
       "connection": {
         "name": "Forbindelse"
+      },
+      "walk_test": {
+        "name": "Gangtest",
+        "state_attributes": {
+          "ends_at": {
+            "name": "Slutter"
+          },
+          "zones": {
+            "name": "Soner i testen"
+          },
+          "tested": {
+            "name": "Testet"
+          },
+          "not_tested": {
+            "name": "Ikke testet"
+          }
+        }
       }
     },
     "sensor": {
@@ -274,6 +291,12 @@
       },
       "heartbeat": {
         "name": "Send heartbeat nå"
+      },
+      "walk_test_start": {
+        "name": "Start gangtest"
+      },
+      "walk_test_stop": {
+        "name": "Stopp gangtest"
       }
     }
   }

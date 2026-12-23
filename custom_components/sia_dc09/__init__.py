@@ -46,6 +46,8 @@ from .const import (
     CONF_ZONES,
     DOMAIN,
     EV_TEST,
+    WALK_DEFAULT_MINUTES,
+    WALK_MAX_MINUTES,
     PROTO_CID,
     PROTO_SIA,
     ZONE_TYPES,
@@ -187,6 +189,29 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def handle_send_test(call: ServiceCall) -> None:
         _target(hass, call).queue_event(*EV_TEST, zone=0, description="Manuell testrapport")
 
+    async def handle_walk_start(call: ServiceCall) -> None:
+        try:
+            _target(hass, call).async_walk_start(call.data["duration"], call.data.get("zones"))
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def handle_walk_stop(call: ServiceCall) -> None:
+        _target(hass, call).async_walk_stop("stoppet av bruker")
+
+    hass.services.async_register(
+        DOMAIN, "walk_test_start", handle_walk_start,
+        vol.Schema({
+            vol.Optional("duration", default=WALK_DEFAULT_MINUTES): vol.All(
+                vol.Coerce(int), vol.Range(min=1, max=WALK_MAX_MINUTES)
+            ),
+            vol.Optional("zones"): vol.All(cv.ensure_list, [ZONE_NUM]),
+            vol.Optional(CONF_ENTRY_ID): cv.string,
+        }),
+    )
+    hass.services.async_register(
+        DOMAIN, "walk_test_stop", handle_walk_stop,
+        vol.Schema({vol.Optional(CONF_ENTRY_ID): cv.string}),
+    )
     hass.services.async_register(DOMAIN, "send_event", handle_send_event, SEND_EVENT_SCHEMA)
     hass.services.async_register(
         DOMAIN, "send_test", handle_send_test,

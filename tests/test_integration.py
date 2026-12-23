@@ -181,7 +181,8 @@ async def test_ui_setup_and_events(hass, protocol):
     reg = er.async_get(hass)
     ents = {e.translation_key: e.entity_id for e in er.async_entries_for_config_entry(reg, entry.entry_id)}
     assert set(ents) == {"connection", "queue", "last_event", "last_ack", "active_path",
-                         "last_error", "send_test", "heartbeat"}
+                         "last_error", "send_test", "heartbeat",
+                         "walk_test", "walk_test_start", "walk_test_stop"}
     assert hass.states.get(ents["connection"]).state == "on"
     assert hass.states.get(ents["queue"]).state == "0"
     assert hass.states.get(ents["active_path"]).state == "primary"
