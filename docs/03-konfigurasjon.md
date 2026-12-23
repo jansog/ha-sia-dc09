@@ -58,6 +58,7 @@ Heartbeat-intervallet må være kortere enn tiden sentralen venter før den meld
 | Brukere | Én per linje: `navn=nummer` | Ingen | Brukernummer 0–999 i til- og frakoblingsmeldinger |
 | Send melding ved oppstart | På eller av | Av | Sender RR / CID 305 når integrasjonen starter |
 | Send sonefeil ved utilgjengelig | På eller av | På | Sender feil når en sensor blir `unavailable` |
+| Koder ved gangtest | Vanlige alarmkoder eller testkoder | Vanlige alarmkoder | Se «Gangtest» under Bruk. Med vanlige alarmkoder må alarmsentralen sette objektet i test først |
 
 Navnet på hver bruker må være likt brukernavnet i Alarmo. Store og små bokstaver spiller ingen rolle. Er navnet ukjent, sendes brukernummer 0. Er feltet `changed_by` i panelet et tall, brukes det tallet.
 
