@@ -63,9 +63,9 @@ send_test:
 walk_test_start:
   name: Start gangtest
   description: >-
-    Starter gangtest som i SATEL INTEGRA. Valgte soner sender testkoder (SIA BX/FX/TX,
-    CID 611–615) i stedet for alarm, og alarmsentralen får TS / CID 1607 ved start og
-    TE / CID 3607 ved slutt. Alarmen må være frakoblet. Tilkobling avslutter testen.
+    Starter gangtest som i SATEL INTEGRA. Valgte soner sender enten vanlige alarmkoder
+    (alarmsentralen må ha satt objektet i test) eller testkoder (BX/FX). Alarmsentralen får
+    TS / CID 1607 ved start og TE / CID 3607 ved slutt. Alarmen må være frakoblet.
   fields:
     duration:
       name: Varighet
@@ -82,6 +82,14 @@ walk_test_start:
       example: "[1, 3, 4]"
       selector:
         object:
+    codes:
+      name: Koder
+      description: >-
+        alarm = vanlige alarmkoder (BA/FA), alarmsentralen må sette objektet i test først.
+        test = testkoder (BX/FX). Tomt bruker valget under Konfigurer.
+      selector:
+        select:
+          options: ["alarm", "test"]
     config_entry_id:
       name: Alarmsentral
       description: Bare nødvendig hvis flere alarmsentraler er satt opp.

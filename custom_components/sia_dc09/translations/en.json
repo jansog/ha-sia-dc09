@@ -106,11 +106,13 @@
           "partition": "Area (partition)",
           "users": "Users",
           "report_startup": "Report Home Assistant start-up (RR / CID 305)",
-          "report_unavailable": "Report zone trouble when a sensor becomes unavailable"
+          "report_unavailable": "Report zone trouble when a sensor becomes unavailable",
+          "walk_codes": "Codes during walk test"
         },
         "data_description": {
           "users": "One user per line: name=number, e.g. 'Ola=1'. The name must match the Alarmo user name.",
-          "alarm_panel": "Arming, disarming and burglary are reported from this panel."
+          "alarm_panel": "Arming, disarming and burglary are reported from this panel.",
+          "walk_codes": "Normal alarm codes are sent as for a real alarm. Ask the ARC to put the account in test before you start, or they will dispatch."
         }
       },
       "zone_add": {
@@ -209,6 +211,12 @@
         "low_battery": "Low battery",
         "custom": "Custom"
       }
+    },
+    "walk_codes": {
+      "options": {
+        "alarm": "Normal alarm codes (BA, FA …) – ask the ARC to put the account in test first",
+        "test": "Test codes (BX, FX, TS/TE) – no dispatch"
+      }
     }
   },
   "entity": {
@@ -230,6 +238,9 @@
           },
           "not_tested": {
             "name": "Not tested"
+          },
+          "codes": {
+            "name": "Codes"
           }
         }
       }

@@ -31,6 +31,9 @@ CONF_SIA_RESTORE = "sia_restore"
 CONF_CID_EVENT = "cid_event"
 CONF_REPORT_STARTUP = "report_startup"
 CONF_REPORT_UNAVAILABLE = "report_unavailable"
+CONF_WALK_CODES = "walk_codes"
+WALK_CODES_ALARM = "alarm"  # the zone's normal alarm/restore codes (ARC puts object in test)
+WALK_CODES_TEST = "test"  # test codes BX/FX/TX, CID 611-615
 
 PROTO_SIA = "SIA-DCS"
 PROTO_CID = "ADM-CID"
@@ -124,4 +127,5 @@ DEFAULTS = {
     CONF_ZONES: [],
     CONF_REPORT_STARTUP: False,
     CONF_REPORT_UNAVAILABLE: True,
+    CONF_WALK_CODES: WALK_CODES_ALARM,
 }

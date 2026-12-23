@@ -23,7 +23,7 @@ class SiaEntity(Entity):
             name=title,
             manufacturer="SIA DC-09",
             model=f"{gw.protocol} over {gw.transport.upper()}",
-            sw_version="1.3.1",
+            sw_version="1.4.0",
             entry_type=DeviceEntryType.SERVICE,
         )
 

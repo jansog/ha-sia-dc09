@@ -106,11 +106,13 @@
           "partition": "Område (partisjon)",
           "users": "Brukere",
           "report_startup": "Send melding når Home Assistant starter (RR / CID 305)",
-          "report_unavailable": "Send sonefeil når en sensor blir utilgjengelig"
+          "report_unavailable": "Send sonefeil når en sensor blir utilgjengelig",
+          "walk_codes": "Koder ved gangtest"
         },
         "data_description": {
           "users": "Én bruker per linje: navn=nummer, f.eks. «Ola=1». Navnet må være likt brukernavnet i Alarmo.",
-          "alarm_panel": "Tilkobling, frakobling og innbrudd sendes fra dette panelet."
+          "alarm_panel": "Tilkobling, frakobling og innbrudd sendes fra dette panelet.",
+          "walk_codes": "Vanlige alarmkoder sendes som ved ekte alarm. Ring alarmsentralen og be dem sette objektet i test før du starter, ellers blir det utrykning."
         }
       },
       "zone_add": {
@@ -209,6 +211,12 @@
         "low_battery": "Lavt batteri",
         "custom": "Egendefinert"
       }
+    },
+    "walk_codes": {
+      "options": {
+        "alarm": "Vanlige alarmkoder (BA, FA …) – be alarmsentralen sette objektet i test først",
+        "test": "Testkoder (BX, FX, TS/TE) – ingen utrykning"
+      }
     }
   },
   "entity": {
@@ -230,6 +238,9 @@
           },
           "not_tested": {
             "name": "Ikke testet"
+          },
+          "codes": {
+            "name": "Koder"
           }
         }
       }

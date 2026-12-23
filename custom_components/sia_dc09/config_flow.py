@@ -47,6 +47,9 @@ from .const import (
     CONNECTION_KEYS,
     DEFAULTS,
     DOMAIN,
+    CONF_WALK_CODES,
+    WALK_CODES_ALARM,
+    WALK_CODES_TEST,
     PROTO_CID,
     PROTO_SIA,
     ZONE_TYPES,
@@ -331,6 +334,7 @@ class SiaDc09OptionsFlow(OptionsFlow):
                         CONF_USERS: users,
                         CONF_REPORT_STARTUP: user_input[CONF_REPORT_STARTUP],
                         CONF_REPORT_UNAVAILABLE: user_input[CONF_REPORT_UNAVAILABLE],
+                        CONF_WALK_CODES: user_input.get(CONF_WALK_CODES, WALK_CODES_ALARM),
                     }
                 )
                 return await self.async_step_init()
@@ -348,6 +352,13 @@ class SiaDc09OptionsFlow(OptionsFlow):
                 ),
                 vol.Required(CONF_REPORT_STARTUP, default=cur[CONF_REPORT_STARTUP]): sel.BooleanSelector(),
                 vol.Required(CONF_REPORT_UNAVAILABLE, default=cur[CONF_REPORT_UNAVAILABLE]): sel.BooleanSelector(),
+                vol.Required(CONF_WALK_CODES, default=cur.get(CONF_WALK_CODES, WALK_CODES_ALARM)): sel.SelectSelector(
+                    sel.SelectSelectorConfig(
+                        options=[WALK_CODES_ALARM, WALK_CODES_TEST],
+                        translation_key="walk_codes",
+                        mode=sel.SelectSelectorMode.LIST,
+                    )
+                ),
             }
         )
         return self.async_show_form(step_id="panel", data_schema=schema, errors=errors)

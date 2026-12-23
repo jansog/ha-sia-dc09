@@ -36,27 +36,33 @@ Hver alarmsentral får en egen enhet under **Innstillinger → Enheter og tjenes
 
 ## Gangtest
 
-Gangtesten virker som «Test av soner» i SATEL INTEGRA. Du går rundt og utløser hver sone, og alarmsentralen får en testmelding for hver sone i stedet for en alarm. Alarmo utløses ikke, siden alarmen er frakoblet, så sirenen går ikke.
+Gangtesten virker som «Test av soner» i SATEL INTEGRA. Du går rundt og utløser hver sone, og alarmsentralen får en melding for hver sone. Alarmo utløses ikke, siden alarmen er frakoblet, så sirenen går ikke.
 
-1. Koble fra alarmen. Gangtest kan ikke startes når alarmen er på.
-2. Trykk **Start gangtest** på enheten for alarmsentralen. Testen varer i 30 minutter. Med tjenesten `sia_dc09.walk_test_start` kan du velge 1–50 minutter og bestemte soner.
-3. Gå forbi hver bevegelsesføler, åpne hver dør og test røykvarslerne med testknappen.
-4. Trykk **Stopp gangtest**, eller vent til tiden er ute. Tilkobling av alarmen avslutter også testen.
-5. Et varsel i Home Assistant viser hvilke soner som ble testet og hvilke som mangler. Det samme står på entiteten **Gangtest**.
+Under **Konfigurer → Alarmpanel og brukere** velger du hvilke koder gangtesten sender:
 
-| Hendelse | SIA | Contact ID |
+- **Vanlige alarmkoder** (standard): sonene sender de samme kodene som ved en ekte alarm, for eksempel BA001 og BH001, eller FA006 og FH006. Dette er det de fleste alarmsentraler kjenner fra før. **Ring alarmsentralen og be dem sette objektet i test før du starter**, ellers blir det utrykning.
+- **Testkoder**: sonene sender BX, FX, GX eller TX (CID 611–615). Det gir ingen utrykning, men alarmsentralen må kunne vise testkodene.
+
+Slik gjør du det:
+
+1. Ring alarmsentralen og be dem sette objektet i test hvis du bruker vanlige alarmkoder.
+2. Koble fra alarmen. Gangtest kan ikke startes når alarmen er på.
+3. Trykk **Start gangtest** på enheten for alarmsentralen. Testen varer i 30 minutter. Med tjenesten `sia_dc09.walk_test_start` kan du velge 1–50 minutter, bestemte soner og kodene for denne testen (`codes: alarm` eller `codes: test`).
+4. Gå forbi hver bevegelsesføler, åpne hver dør og test røykvarslerne med testknappen.
+5. Trykk **Stopp gangtest**, eller vent til tiden er ute. Tilkobling av alarmen avslutter også testen.
+6. Et varsel i Home Assistant viser hvilke soner som ble testet og hvilke som mangler. Det samme står på entiteten **Gangtest**.
+7. Ring alarmsentralen og be dem ta objektet ut av test.
+
+| Hendelse | Vanlige alarmkoder | Testkoder |
 | --- | --- | --- |
-| Gangtest startet | `TS` | `1607` |
-| Innbruddssone testet | `BX` | `1613` |
-| Brannsone testet | `FX` | `1614` |
-| Panikksone testet | `TX` | `1615` |
-| Gassone testet | `GX` | `1611` |
-| Annen sone testet | `TX` | `1611` |
-| Gangtest avsluttet | `TE` | `3607` |
+| Gangtest startet | `TS` / CID `1607` | `TS` / CID `1607` |
+| Sone utløst | Sonens alarmkode, for eksempel `BA` / `1134`, `FA` / `1111` | `BX` / `1613`, `FX` / `1614`, `GX` / `1611`, `TX` / `1611` eller `1615` |
+| Sone tilbake til normal | Sonens gjenoppretting, for eksempel `BH` / `3134` | Ingenting |
+| Gangtest avsluttet | `TE` / CID `3607` | `TE` / CID `3607` |
 
-Hver sone meldes én gang per test. Soner som ikke er med i testen, virker som vanlig. Feil på soner (utilgjengelig) meldes som vanlig også under testen.
+Hver sone meldes én gang per test. Er en sone fortsatt utløst når testen slutter, sendes gjenopprettingen før TE, slik at alarmsentralen ikke står igjen med en åpen alarm. Soner som ikke er med i testen, virker som vanlig, og feil på soner meldes som vanlig også under testen. Trykker du **Start gangtest** mens en test pågår, får du beskjed om å stoppe den først.
 
-Røykvarslerne har egen sirene, som piper når du trykker på testknappen. Den kan ikke slås av fra Home Assistant. Gi beskjed til alarmsentralen før du starter, slik at de vet at testmeldingene kommer.
+Røykvarslerne har egen sirene, som piper når du trykker på testknappen. Den kan ikke slås av fra Home Assistant.
 
 ## Varsler
 

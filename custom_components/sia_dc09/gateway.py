@@ -36,6 +36,7 @@ from .const import (
     CONF_TEST_INTERVAL,
     CONF_TYPE,
     CONF_USERS,
+    CONF_WALK_CODES,
     CONF_ZONE,
     CONF_ZONES,
     EV_ARM_AWAY,
@@ -54,6 +55,8 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
     PANEL_BURGLARY_TYPES,
+    WALK_CODES_ALARM,
+    WALK_CODES_TEST,
     WALK_MAX_MINUTES,
     ZONE_TYPES,
 )
@@ -93,6 +96,7 @@ class SiaGateway:
         self.zone_by_entity = {z["entity_id"]: z for z in self.zones}
         self.report_startup: bool = conf[CONF_REPORT_STARTUP]
         self.report_unavailable: bool = conf[CONF_REPORT_UNAVAILABLE]
+        self.walk_codes: str = conf.get(CONF_WALK_CODES) or WALK_CODES_ALARM
 
         self._store: Store = Store(hass, STORAGE_VERSION, f"{STORAGE_KEY}.{entry_id}")
         self._queue: list[dict] = []
@@ -125,6 +129,8 @@ class SiaGateway:
         self.walk_until: datetime | None = None
         self.walk_zones: set[int] = set()
         self.walk_results: dict[int, str] = {}
+        self.walk_mode: str = WALK_CODES_ALARM
+        self._walk_restore: set[int] = set()
         self._walk_unsub = None
 
     # ------------------------------------------------------------------ lifecycle
@@ -486,9 +492,14 @@ class SiaGateway:
             self.queue_event(trouble_r, cid_t, 3, zone=num, description=f"Feil gjenopprettet sone {num}")
 
         if self.walk_active and num in self.walk_zones:
-            if self._is_active(zone, n) and not self._is_active(zone, o):
+            was, now = self._is_active(zone, o), self._is_active(zone, n)
+            if now and not was:
                 self._walk_zone_tripped(zone)
-            return  # no alarm or restore while the zone is under test
+            elif was and not now and int(num) in self._walk_restore:
+                self._walk_restore.discard(int(num))
+                _, restore, cid, *_ = self._codes(zone)
+                self.queue_event(restore, cid, 3, zone=num, description=f"Gangtest gjenopprettet sone {num}")
+            return  # handled by the walk test
 
         if zone[CONF_TYPE] in PANEL_BURGLARY_TYPES:
             return  # burglary is reported via the alarm panel (entry delay etc.)
@@ -503,7 +514,9 @@ class SiaGateway:
         self.queue_event(*EV_TEST, zone=0, description="Periodisk testrapport")
 
     # ------------------------------------------------------------------ walk test
-    def async_walk_start(self, minutes: int, zones: list[int] | None = None) -> None:
+    def async_walk_start(
+        self, minutes: int, zones: list[int] | None = None, codes: str | None = None
+    ) -> None:
         """Start a walk test, like SATEL INTEGRA "zone test".
 
         Selected zones send test codes (BX/FX/TX, CID 611-615) instead of alarms,
@@ -525,15 +538,23 @@ class SiaGateway:
         unknown = selected - known
         if unknown:
             raise ValueError(f"Ukjente soner: {', '.join(map(str, sorted(unknown)))}")
+        mode = codes or self.walk_codes
+        if mode not in (WALK_CODES_ALARM, WALK_CODES_TEST):
+            raise ValueError(f"Ukjent kodevalg: {mode}")
         self.walk_active = True
+        self.walk_mode = mode
         self.walk_zones = selected
         self.walk_results = {}
+        self._walk_restore = set()
         self.walk_until = dt_util.utcnow() + timedelta(minutes=minutes)
         self._walk_unsub = async_call_later(self.hass, minutes * 60, self._walk_timeout)
         persistent_notification.async_dismiss(self.hass, self._walk_notify_id)
         self.queue_event(
             *EV_WALK_START, zone=0,
-            description=f"Gangtest startet, {minutes} min, soner {self._fmt(selected)}",
+            description=(
+                f"Gangtest startet, {minutes} min, soner {self._fmt(selected)}, "
+                + ("alarmkoder" if mode == WALK_CODES_ALARM else "testkoder")
+            ),
         )
 
     @callback
@@ -545,6 +566,13 @@ class SiaGateway:
             self._walk_unsub = None
         self.walk_active = False
         self.walk_until = None
+        for num in sorted(self._walk_restore):
+            # A zone still active at the end gets its restore, so the ARC is not left with an open alarm.
+            zone = next((z for z in self.zones if int(z[CONF_ZONE]) == num), None)
+            if zone is not None:
+                _, restore, cid, *_ = self._codes(zone)
+                self.queue_event(restore, cid, 3, zone=num, description=f"Gangtest gjenopprettet sone {num}")
+        self._walk_restore = set()
         tested = set(self.walk_results)
         missing = self.walk_zones - tested
         self.queue_event(
@@ -573,8 +601,12 @@ class SiaGateway:
         if num in self.walk_results:
             return  # each zone is reported once per test
         self.walk_results[num] = dt_util.now().isoformat(timespec="seconds")
-        sia, cid = self._walk_codes(zone[CONF_TYPE])
-        self.queue_event(sia, cid, 1, zone=num, description=f"Gangtest sone {num} {self._zone_name(num)}")
+        if self.walk_mode == WALK_CODES_ALARM:
+            alarm, _, cid, *_ = self._codes(zone)
+            self._walk_restore.add(num)
+        else:
+            alarm, cid = self._walk_codes(zone[CONF_TYPE])
+        self.queue_event(alarm, cid, 1, zone=num, description=f"Gangtest sone {num} {self._zone_name(num)}")
 
     @staticmethod
     def _walk_codes(ztype: str) -> tuple[str, int]:

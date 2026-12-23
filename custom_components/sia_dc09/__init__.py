@@ -191,7 +191,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def handle_walk_start(call: ServiceCall) -> None:
         try:
-            _target(hass, call).async_walk_start(call.data["duration"], call.data.get("zones"))
+            _target(hass, call).async_walk_start(
+                call.data["duration"], call.data.get("zones"), call.data.get("codes")
+            )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
 
@@ -205,6 +207,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 vol.Coerce(int), vol.Range(min=1, max=WALK_MAX_MINUTES)
             ),
             vol.Optional("zones"): vol.All(cv.ensure_list, [ZONE_NUM]),
+            vol.Optional("codes"): vol.In(["alarm", "test"]),
             vol.Optional(CONF_ENTRY_ID): cv.string,
         }),
     )

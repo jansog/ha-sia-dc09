@@ -57,6 +57,7 @@ class SiaWalkTestSensor(SiaEntity, BinarySensorEntity):
         zones = sorted(gw.walk_zones)
         return {
             "ends_at": gw.walk_until.isoformat() if gw.walk_until else None,
+            "codes": gw.walk_mode if gw.walk_active else gw.walk_codes,
             "zones": zones,
             "tested": {z: gw.walk_results[z] for z in sorted(gw.walk_results)},
             "not_tested": [z for z in zones if z not in gw.walk_results],

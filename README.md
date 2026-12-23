@@ -26,7 +26,7 @@ Merk: Home Assistants innebygde **SIA**-integrasjon er en *mottaker*. Den lar al
 - **Oppsett i grensesnittet** med tilkoblingstest, og en meny for heartbeat, brukere og soner
 - **Statusenhet** med forbindelse, kø, siste hendelse, siste kvittering, aktiv mottaker og siste feil, pluss knapper for testrapport og heartbeat
 - Tjenester: `sia_dc09.send_event`, `sia_dc09.send_test`, `sia_dc09.walk_test_start` og `sia_dc09.walk_test_stop`
-- Gangtest som i SATEL INTEGRA: soner sender testkoder (BX/FX, CID 613/614) i stedet for alarm
+- Gangtest som i SATEL INTEGRA: soner sender vanlige alarmkoder (objektet settes i test hos alarmsentralen) eller testkoder (BX/FX, CID 613/614)
 - Varsel i Home Assistant når forbindelsen brytes eller en hendelse blir avvist
 
 
@@ -169,7 +169,7 @@ sia_dc09:
 | Sone `unavailable` | `BT`/`FT`/`UT` (gjenoppr. `BJ`/`FJ`/`UJ`) | `1380`/`1373` |
 | Testrapport | `RP` | `1602` |
 | Gangtest start / slutt | `TS` / `TE` | `1607` / `3607` |
-| Sone i gangtest | `BX` / `FX` / `GX` / `TX` | `1613` / `1614` / `1611` / `1615` |
+| Sone i gangtest | Sonens alarmkode, eller `BX` / `FX` / `GX` / `TX` med testkoder | Sonens kode, eller `1613` / `1614` / `1611` / `1615` |
 | Linjeovervåking | `NULL` | `NULL` |
 
 Innbruddssoner rapporteres bare gjennom alarmpanelet. Da blir inngangsforsinkelse og tilkoblingsstatus fra Alarmo respektert. Sonene som utløste, hentes fra Alarmo-attributtet `open_sensors`. Hvis det mangler, brukes innbruddssonene som er aktive.

@@ -39,7 +39,7 @@ def _walk_entity(hass):
 
 async def test_walk_test_sia(hass):
     frames, srv, entry = await _setup(hass, "SIA-DCS")
-    await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5}, blocking=True)
+    await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5, "codes": "test"}, blocking=True)
     await hass.async_block_till_done()
     assert _walk_entity(hass).state == "on"
     # A second press while the test runs is refused and does not restart it.
@@ -73,7 +73,7 @@ async def test_walk_test_sia(hass):
 
 async def test_walk_test_cid_and_arming_ends(hass):
     frames, srv, entry = await _setup(hass, "ADM-CID")
-    await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5, "zones": [6]}, blocking=True)
+    await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5, "zones": [6], "codes": "test"}, blocking=True)
     hass.states.async_set("binary_sensor.smoke", "on")
     hass.states.async_set("binary_sensor.door", "on")  # not in the test: normal handling (disarmed: nothing)
     hass.states.async_set("binary_sensor.smoke", "off")
@@ -109,5 +109,34 @@ async def test_walk_test_refused_when_armed(hass):
         hass.states.async_set("alarm_control_panel.alarmo", "disarmed", {"changed_by": "Ola"})
         await hass.async_block_till_done()
         await hass.services.async_call("sia_dc09", "walk_test_start", {"zones": [99]}, blocking=True)
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()
+
+
+async def test_walk_test_alarm_codes(hass):
+    """Standard: vanlige alarmkoder med gjenoppretting, én gang per sone."""
+    frames, srv, entry = await _setup(hass, "SIA-DCS")
+    await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5}, blocking=True)
+    assert _walk_entity(hass).attributes["codes"] == "alarm"
+    hass.states.async_set("binary_sensor.door", "on")
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("binary_sensor.door", "on")   # second trip: nothing more
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("binary_sensor.smoke", "on")
+    hass.states.async_set("binary_sensor.smoke", "off")
+    hass.states.async_set("binary_sensor.pir", "on")    # still active when the test stops
+    await hass.async_block_till_done()
+    await hass.services.async_call("sia_dc09", "walk_test_stop", {}, blocking=True)
+    await hass.async_block_till_done()
+    await _settle(hass, frames, 8)
+    events = [f.data for f in frames if f.msg_id != "NULL"]
+    assert events == [
+        "#1234|Nri1/TS000",
+        "#1234|Nri1/BA001", "#1234|Nri1/BH001",
+        "#1234|Nri1/FA006", "#1234|Nri1/FH006",
+        "#1234|Nri1/BA003",
+        "#1234|Nri1/BH003",
+        "#1234|Nri1/TE000",
+    ], events
     await hass.config_entries.async_unload(entry.entry_id)
     srv.close()
