@@ -110,6 +110,7 @@ class SiaGateway:
         self._next_null = 0.0
         self._heartbeat_requested = True  # first link test right away (sets status)
         self._alarmed_zones: list[int] = []
+        self._was_armed: bool = False
 
         # Status shown by the entities
         self.connected: bool | None = None
@@ -152,6 +153,8 @@ class SiaGateway:
         )
 
         if self.panel:
+            st = self.hass.states.get(self.panel)
+            self._was_armed = bool(st and st.state in ARMED_STATES | {"triggered", "pending"})
             self._unsubs.append(
                 async_track_state_change_event(self.hass, [self.panel], self._panel_changed)
             )
@@ -396,19 +399,35 @@ class SiaGateway:
         return number
 
     def _triggered_zones(self, state: State) -> list[int]:
+        """Burglary zones that triggered the panel.
+
+        Fire, water and other 24 h zones are reported directly by the zone, so they
+        never give a burglary alarm here. If only such zones triggered the panel,
+        the list is empty. Zones in a running walk test are left out.
+        """
         zones: list[int] = []
+        other_known = False
         open_sensors = state.attributes.get("open_sensors") or {}
         for entity_id in open_sensors:
-            if entity_id in self.zone_by_entity:
-                zones.append(self.zone_by_entity[entity_id][CONF_ZONE])
-        if not zones:
+            zone = self.zone_by_entity.get(entity_id)
+            if zone is None:
+                continue
+            if zone[CONF_TYPE] in PANEL_BURGLARY_TYPES:
+                zones.append(zone[CONF_ZONE])
+            else:
+                other_known = True
+        if not zones and not other_known:
             for z in self.zones:
                 if z[CONF_TYPE] not in PANEL_BURGLARY_TYPES:
                     continue
                 st = self.hass.states.get(z["entity_id"])
                 if st and self._is_active(z, st.state):
                     zones.append(z[CONF_ZONE])
-        return sorted(set(zones)) or [0]
+            if not zones:
+                zones = [0]
+        if self.walk_active:
+            zones = [z for z in zones if int(z) not in self.walk_zones]
+        return sorted(set(zones))
 
     @callback
     def _panel_changed(self, event: Event) -> None:
@@ -419,17 +438,18 @@ class SiaGateway:
         o, n = old.state, new.state
         if o == n or STATE_UNAVAILABLE in (o, n) or STATE_UNKNOWN in (o, n):
             return
-        if self.walk_active and n != "disarmed":
+        if self.walk_active and (n in ARMED_STATES or n == "arming"):
             self.async_walk_stop("anlegget ble tilkoblet")
         user = self._user_number(new)
         name = new.attributes.get("changed_by") or "ukjent"
 
         if o == "triggered":
+            had_burglary = bool(self._alarmed_zones)
             for zone in self._alarmed_zones:
                 _, restore, cid = self._burglary_codes(zone)
                 self.queue_event(restore, cid, 3, zone=zone, description=f"Innbrudd gjenopprettet sone {zone}")
             self._alarmed_zones = []
-            if n == "disarmed":
+            if n == "disarmed" and had_burglary:
                 self.queue_event(*EV_CANCEL, zone=user, description=f"Alarm avbrutt av {name} (bruker {user})")
 
         if n == "triggered":
@@ -438,11 +458,18 @@ class SiaGateway:
                 alarm, _, cid = self._burglary_codes(zone)
                 self.queue_event(alarm, cid, 1, zone=zone, description=f"Innbruddsalarm sone {zone}")
         elif n == "disarmed" and o in ARMED_STATES | {"triggered", "pending"}:
-            self.queue_event(*EV_DISARM, zone=user, description=f"Frakoblet av {name} (bruker {user})")
+            # Only a real disarm: not when a 24 h zone (fire) triggered Alarmo while it was off.
+            if self._was_armed:
+                self.queue_event(*EV_DISARM, zone=user, description=f"Frakoblet av {name} (bruker {user})")
         elif n in ARMED_STATES and o not in ("triggered", "pending"):
             # From disarmed/arming, or a change between armed modes.
             ev = EV_ARM_STAY if n in STAY_STATES else EV_ARM_AWAY
             self.queue_event(*ev, zone=user, description=f"Tilkoblet ({n}) av {name} (bruker {user})")
+
+        if n in ARMED_STATES:
+            self._was_armed = True
+        elif n == "disarmed":
+            self._was_armed = False
 
     def _burglary_codes(self, num: int) -> tuple[str, str, int]:
         """SIA alarm/restore and Contact ID code for a burglary zone number."""

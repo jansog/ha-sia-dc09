@@ -64,6 +64,26 @@ Hver sone meldes én gang per test. Er en sone fortsatt utløst når testen slut
 
 Røykvarslerne har egen sirene, som piper når du trykker på testknappen. Den kan ikke slås av fra Home Assistant.
 
+**Sirene fra Alarmo under gangtest.** Er røykvarsleren lagt inn i Alarmo som døgnsensor, utløser den Alarmo og sirenen også under gangtest. Integrasjonen sender ikke innbrudd for det, men den kan ikke stoppe sirenen. Styr sirenen med en automasjon som ikke slår den på under gangtest, i stedet for med en handling i Alarmo:
+
+```yaml
+alias: Sirene ved alarm
+triggers:
+  - trigger: state
+    entity_id: alarm_control_panel.alarmo
+    to: triggered
+conditions:
+  - condition: state
+    entity_id: binary_sensor.alarmsentral_gangtest
+    state: "off"
+actions:
+  - action: siren.turn_on
+    target:
+      entity_id: siren.sirene
+```
+
+Bytt ut navnene på gangtest-entiteten og sirenen med dine egne, og fjern sirenen fra handlingene i Alarmo.
+
 ## Varsler
 
 Når en melding ikke kommer fram, vises varselet **SIA DC-09: forbindelse brutt** i Home Assistant, med årsaken. Hendelsene blir liggende i køen og sendes når forbindelsen er tilbake. Da forsvinner varselet av seg selv.

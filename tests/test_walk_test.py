@@ -140,3 +140,48 @@ async def test_walk_test_alarm_codes(hass):
     ], events
     await hass.config_entries.async_unload(entry.entry_id)
     srv.close()
+
+
+async def test_fire_triggers_alarmo_during_walk_test(hass):
+    """Røykvarsleren utløser Alarmo (døgnsone) under gangtest: testen fortsetter,
+    ingen innbrudd (BA), avbrutt (BC) eller frakoblet (OP) sendes."""
+    frames, srv, entry = await _setup(hass, "SIA-DCS")
+    await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5}, blocking=True)
+    hass.states.async_set("binary_sensor.smoke", "on")
+    hass.states.async_set("alarm_control_panel.alarmo", "triggered",
+                          {"open_sensors": {"binary_sensor.smoke": "on"}})
+    hass.states.async_set("binary_sensor.smoke", "off")
+    hass.states.async_set("alarm_control_panel.alarmo", "disarmed")
+    await hass.async_block_till_done()
+    assert _walk_entity(hass).state == "on"
+    hass.states.async_set("binary_sensor.door", "on")
+    hass.states.async_set("binary_sensor.door", "off")
+    await hass.async_block_till_done()
+    await hass.services.async_call("sia_dc09", "walk_test_stop", {}, blocking=True)
+    await hass.async_block_till_done()
+    await _settle(hass, frames, 6)
+    events = [f.data for f in frames if f.msg_id != "NULL"]
+    assert events == [
+        "#1234|Nri1/TS000",
+        "#1234|Nri1/FA006", "#1234|Nri1/FH006",
+        "#1234|Nri1/BA001", "#1234|Nri1/BH001",
+        "#1234|Nri1/TE000",
+    ], events
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()
+
+
+async def test_fire_triggers_alarmo_when_disarmed_no_burglary(hass):
+    """Uten gangtest: brann som utløser Alarmo gir FA, men ikke BA, BC eller OP."""
+    frames, srv, entry = await _setup(hass, "SIA-DCS")
+    hass.states.async_set("binary_sensor.smoke", "on")
+    hass.states.async_set("alarm_control_panel.alarmo", "triggered",
+                          {"open_sensors": {"binary_sensor.smoke": "on"}})
+    hass.states.async_set("binary_sensor.smoke", "off")
+    hass.states.async_set("alarm_control_panel.alarmo", "disarmed")
+    await hass.async_block_till_done()
+    await _settle(hass, frames, 2)
+    events = [f.data for f in frames if f.msg_id != "NULL"]
+    assert events == ["#1234|Nri1/FA006", "#1234|Nri1/FH006"], events
+    await hass.config_entries.async_unload(entry.entry_id)
+    srv.close()
