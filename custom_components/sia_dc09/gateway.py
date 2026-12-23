@@ -510,6 +510,8 @@ class SiaGateway:
         so the ARC can see each zone without an alarm being raised. Only allowed
         while the alarm panel is disarmed; arming ends the test.
         """
+        if self.walk_active:
+            raise ValueError("Gangtesten pågår allerede. Trykk «Stopp gangtest» først")
         if not 1 <= minutes <= WALK_MAX_MINUTES:
             raise ValueError(f"Varighet må være 1–{WALK_MAX_MINUTES} minutter")
         if self.panel:
@@ -523,8 +525,6 @@ class SiaGateway:
         unknown = selected - known
         if unknown:
             raise ValueError(f"Ukjente soner: {', '.join(map(str, sorted(unknown)))}")
-        if self._walk_unsub:
-            self._walk_unsub()
         self.walk_active = True
         self.walk_zones = selected
         self.walk_results = {}

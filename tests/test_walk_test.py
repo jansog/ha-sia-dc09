@@ -42,6 +42,9 @@ async def test_walk_test_sia(hass):
     await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5}, blocking=True)
     await hass.async_block_till_done()
     assert _walk_entity(hass).state == "on"
+    # A second press while the test runs is refused and does not restart it.
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call("sia_dc09", "walk_test_start", {"duration": 5}, blocking=True)
 
     for e in ("door", "pir", "smoke"):
         hass.states.async_set(f"binary_sensor.{e}", "on")
